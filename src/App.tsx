@@ -5,6 +5,7 @@ import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { InsideSpread } from './components/InsideSpread';
 import { ProductConfigurator } from './components/ProductConfigurator';
+import { StaffPortal } from './components/StaffPortal';
 import {
   createOrderSet,
   DEFAULT_CUSTOMER_INFO,
@@ -16,6 +17,11 @@ import {
 } from './data/catalog';
 
 export function App() {
+  const [isStaffMode, setIsStaffMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'staff' || window.location.hash === '#staff';
+  });
   const [lang, setLang] = useState<Language>('vi');
   const [currentPage, setCurrentPage] = useState<BrochurePage>(0);
   const [orderSets, setOrderSets] = useState<OrderSet[]>(() => [
@@ -198,9 +204,37 @@ export function App() {
           />
         );
       case 4:
-        return <Footer lang={lang} onBackToCover={() => setCurrentPage(0)} />;
+        return (
+          <Footer
+            lang={lang}
+            onBackToCover={() => setCurrentPage(0)}
+            onOpenStaff={openStaffPortal}
+          />
+        );
     }
   };
+
+  const openStaffPortal = () => {
+    setIsStaffMode(true);
+    const url = new URL(window.location.href);
+    url.searchParams.set('mode', 'staff');
+    window.history.replaceState({}, '', url.toString());
+  };
+
+  if (isStaffMode) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <StaffPortal
+          onBackToBrochure={() => {
+            setIsStaffMode(false);
+            if (window.location.search.includes('mode=staff')) {
+              window.history.replaceState({}, '', window.location.pathname);
+            }
+          }}
+        />
+      </MotionConfig>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -213,6 +247,7 @@ export function App() {
             onChangeLang={setLang}
             totalOrderSets={orderSets.length}
             renderPage={renderPage}
+            onOpenStaff={openStaffPortal}
           />
         </main>
       </div>

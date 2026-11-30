@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { LayoutGroup, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock, RotateCcw } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -20,6 +20,7 @@ interface BrochureBookProps {
   onChangeLang: (lang: Language) => void;
   totalOrderSets: number;
   renderPage: (page: BrochurePage) => ReactNode;
+  onOpenStaff?: () => void;
 }
 
 type TurnMode =
@@ -70,6 +71,7 @@ export function BrochureBook({
   onChangeLang,
   totalOrderSets,
   renderPage,
+  onOpenStaff,
 }: BrochureBookProps) {
   const isVi = lang === 'vi';
   const [turnState, setTurnState] = useState<TurnState | null>(null);
@@ -1061,6 +1063,21 @@ export function BrochureBook({
               EN
             </button>
           </div>
+
+          {onOpenStaff && (
+            <>
+              <span className="mx-0.5 h-4 w-px bg-slate-300/80" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={onOpenStaff}
+                title={isVi ? 'Đăng nhập Nhân viên' : 'Staff Login'}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300/80 bg-white/80 px-2 py-1 text-[10.5px] font-semibold text-slate-700 transition-colors hover:border-[#083E50]/40 hover:text-[#083E50] cursor-pointer"
+              >
+                <Lock className="h-3 w-3" />
+                <span>{isVi ? 'Nhân viên' : 'Staff'}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

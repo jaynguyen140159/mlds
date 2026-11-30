@@ -1,14 +1,15 @@
 import { motion } from 'motion/react';
-import { Globe, Mail, MapPin, MessageCircle, Phone, RotateCcw, Send } from 'lucide-react';
+import { Globe, Lock, Mail, MapPin, MessageCircle, Phone, RotateCcw, Send } from 'lucide-react';
 import { ABOUT_BRAND_CONTENT, CONTACT_CONFIG, type Language } from '../data/catalog';
 import { GlossyLogo, SpotlightCard } from './ui/aceternity';
 
 interface FooterProps {
   lang: Language;
   onBackToCover?: () => void;
+  onOpenStaff?: () => void;
 }
 
-export function Footer({ lang, onBackToCover }: FooterProps) {
+export function Footer({ lang, onBackToCover, onOpenStaff }: FooterProps) {
   const isEn = lang === 'en';
   const paragraphs = isEn
     ? ABOUT_BRAND_CONTENT.enParagraphs
@@ -129,16 +130,28 @@ export function Footer({ lang, onBackToCover }: FooterProps) {
           <p>
             © 2026 {CONTACT_CONFIG.brandName} ({CONTACT_CONFIG.parentBrand}).
           </p>
-          {onBackToCover && (
-            <button
-              type="button"
-              onClick={onBackToCover}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8D59E]/30 bg-[#083E50]/70 px-3 py-1.5 font-semibold text-[#E8D59E] transition-colors hover:border-[#E8D59E] hover:bg-[#083E50] cursor-pointer"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>{isEn ? 'Back to front cover' : 'Lật về bìa trước'}</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {onOpenStaff && (
+              <button
+                type="button"
+                onClick={onOpenStaff}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-[#083E50]/70 px-2.5 py-1.5 font-semibold text-[#D1D3D4] transition-colors hover:border-[#E8D59E] hover:text-[#E8D59E] cursor-pointer"
+              >
+                <Lock className="h-3 w-3" />
+                <span>{isEn ? 'Staff' : 'Nhân viên'}</span>
+              </button>
+            )}
+            {onBackToCover && (
+              <button
+                type="button"
+                onClick={onBackToCover}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8D59E]/30 bg-[#083E50]/70 px-3 py-1.5 font-semibold text-[#E8D59E] transition-colors hover:border-[#E8D59E] hover:bg-[#083E50] cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>{isEn ? 'Back to front cover' : 'Lật về bìa trước'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </footer>
