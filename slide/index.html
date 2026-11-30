@@ -503,40 +503,50 @@
     /* REVIEW / EDIT / COMMENT / SHARE / CONFIRM MODE */
     #review-toolbar {
       position: absolute;
-      top: 14px;
+      top: 16px;
       right: 24px;
       z-index: 70;
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(22, 36, 35, 0.92);
-      border: 1px solid #355451;
-      border-radius: 12px;
-      padding: 6px 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
-      backdrop-filter: blur(8px);
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      gap: 6px;
+      background: rgba(22, 36, 35, 0.94);
+      border: 1px solid rgba(223, 178, 91, 0.28);
+      border-radius: 999px;
+      padding: 5px 7px 5px 12px;
+      box-shadow: 0 12px 32px rgba(10, 18, 17, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
     }
     body.is-presenting #review-toolbar {
       opacity: 0;
       pointer-events: none;
-      transform: translateY(-10px);
+      transform: translateY(-12px) scale(0.98);
     }
     .rt-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 12px;
-      font-weight: 700;
-      color: var(--gold-light);
-      padding: 4px 8px;
-      border-radius: 7px;
-      background: rgba(223, 178, 91, 0.14);
+      font-weight: 600;
+      color: #e7decb;
+      padding: 4px 10px 4px 4px;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      margin-right: 2px;
       white-space: nowrap;
     }
+    .rt-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold-light);
+      box-shadow: 0 0 0 3px rgba(223, 178, 91, 0.2);
+    }
     .rt-btn {
-      height: 30px;
-      padding: 0 11px;
-      border-radius: 8px;
-      border: 1px solid #3c5e5a;
-      background: #203432;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
       color: #f6f2e9;
       font-family: inherit;
       font-size: 12.5px;
@@ -544,137 +554,187 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       white-space: nowrap;
+      transition: all 0.18s ease;
     }
-    .rt-btn:hover { background: #2a4441; }
+    .rt-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .rt-btn:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-1px); }
     .rt-btn.confirm {
-      background: #16a34a;
-      border-color: #16a34a;
-      color: #ffffff;
+      background: linear-gradient(135deg, #e2b862 0%, #b78222 100%);
+      border-color: #dfb25b;
+      color: #162423;
       font-weight: 700;
+      padding: 0 15px;
+      box-shadow: 0 4px 14px rgba(223, 178, 91, 0.3);
     }
-    .rt-btn.confirm:hover { background: #15803d; }
+    .rt-btn.confirm:hover {
+      background: linear-gradient(135deg, #ecc572 0%, #c68f29 100%);
+      box-shadow: 0 6px 18px rgba(223, 178, 91, 0.42);
+    }
     .rt-btn.share {
-      background: #0084ff;
-      border-color: #0084ff;
-      color: #ffffff;
+      background: rgba(22, 104, 122, 0.42);
+      border-color: rgba(86, 187, 209, 0.35);
+      color: #e6f7fa;
     }
-    .rt-btn.share:hover { background: #0073e6; }
+    .rt-btn.share:hover { background: rgba(22, 104, 122, 0.68); }
     .rt-count {
-      background: #ef4444;
-      color: #fff;
+      background: var(--gold-light);
+      color: #162423;
       font-size: 11px;
       font-weight: 800;
-      padding: 1px 6px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
       border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     body.is-editing [data-editable-id] {
-      outline: 1.5px dashed rgba(145, 102, 24, 0.4);
+      outline: 1.5px dashed rgba(145, 102, 24, 0.35);
       outline-offset: 3px;
-      border-radius: 4px;
+      border-radius: 5px;
       cursor: text;
       user-select: text;
       -webkit-user-select: text;
       transition: outline-color 0.15s ease, background-color 0.15s ease;
     }
     body.is-editing .slide.dark [data-editable-id] {
-      outline-color: rgba(223, 178, 91, 0.45);
+      outline-color: rgba(223, 178, 91, 0.4);
     }
     body.is-editing [data-editable-id]:hover {
-      outline-color: var(--msg-blue);
-      background-color: rgba(0, 132, 255, 0.06);
+      outline-color: var(--teal);
+      background-color: rgba(22, 104, 122, 0.06);
     }
     body.is-editing [data-editable-id]:focus {
-      outline: 2px solid var(--msg-blue);
-      background-color: rgba(0, 132, 255, 0.1);
+      outline: 2px solid var(--gold);
+      background-color: rgba(223, 178, 91, 0.12);
     }
 
     /* Comment Drawer */
     #comment-drawer {
       position: absolute;
-      top: 60px;
+      top: 62px;
       right: 24px;
-      bottom: 62px;
-      width: 360px;
-      background: #ffffff;
+      bottom: 64px;
+      width: 380px;
+      background: #fdfbf7;
       border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(14, 24, 23, 0.26);
       z-index: 75;
       display: none;
       flex-direction: column;
       overflow: hidden;
       color: var(--ink);
     }
-    #comment-drawer.open { display: flex; }
+    #comment-drawer.open { display: flex; animation: panelSlideIn 0.22s ease; }
+    @keyframes panelSlideIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .cd-head {
-      padding: 14px 16px;
-      background: var(--bg-dark);
+      padding: 15px 18px;
+      background: linear-gradient(135deg, #162423 0%, #1f3331 100%);
       color: #f6f2e9;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid rgba(223, 178, 91, 0.22);
+    }
+    .cd-head-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 14px;
       font-weight: 700;
     }
+    .cd-head-title svg { width: 16px; height: 16px; color: var(--gold-light); }
     .cd-close {
-      border: none;
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-      width: 26px;
-      height: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f6f2e9;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       cursor: pointer;
       font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
     }
+    .cd-close:hover { background: rgba(255, 255, 255, 0.2); }
     .cd-list {
       flex: 1;
       overflow-y: auto;
-      padding: 12px 14px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      background: #faf8f2;
+      background: #f6f2e9;
     }
     .cd-item {
       background: #ffffff;
-      border: 1px solid var(--border);
+      border: 1px solid #e4dccb;
+      border-left: 3px solid var(--gold);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 11px 13px;
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.48;
+      box-shadow: 0 2px 8px rgba(22, 36, 35, 0.04);
     }
-    .cd-item.resolved { opacity: 0.6; background: #f3f4f6; }
+    .cd-item.resolved {
+      opacity: 0.62;
+      background: #f4f3ef;
+      border-left-color: #9ca3af;
+    }
     .cd-item-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 4px;
-      font-size: 12px;
+      margin-bottom: 6px;
+      font-size: 11.5px;
       color: var(--muted);
+    }
+    .cd-author-wrap { display: flex; align-items: center; gap: 7px; }
+    .cd-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--bg-dark);
+      color: var(--gold-light);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .cd-item-top b { color: var(--ink); font-size: 13px; }
     .cd-item-actions {
       display: flex;
-      gap: 8px;
-      margin-top: 6px;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed #ebe5d8;
     }
     .cd-mini-btn {
-      border: 1px solid var(--border);
-      background: #fff;
+      border: 1px solid #dfd7c6;
+      background: #faf8f2;
       color: var(--muted);
       font-family: inherit;
       font-size: 11.5px;
       font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 6px;
+      padding: 4px 9px;
+      border-radius: 7px;
       cursor: pointer;
+      transition: all 0.15s;
     }
-    .cd-mini-btn:hover { background: #f0f2f5; color: var(--ink); }
+    .cd-mini-btn:hover { background: var(--bg-dark); color: #f6f2e9; border-color: var(--bg-dark); }
     .cd-form {
-      padding: 12px 14px;
+      padding: 14px;
       border-top: 1px solid var(--border);
       background: #ffffff;
       display: flex;
@@ -683,81 +743,149 @@
     }
     .cd-input, .cd-textarea {
       width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border: 1px solid #d8d0bf;
+      border-radius: 10px;
+      padding: 9px 11px;
       font-family: inherit;
       font-size: 13px;
       color: var(--ink);
-      background: #fff;
+      background: #fcfaf6;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .cd-textarea { resize: none; height: 68px; }
+    .cd-input:focus, .cd-textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: #ffffff;
+    }
+    .cd-textarea { resize: none; height: 66px; }
     .cd-submit {
       border: none;
-      border-radius: 8px;
-      background: var(--msg-blue);
-      color: #fff;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #162423 0%, #243c39 100%);
+      color: var(--gold-light);
       font-family: inherit;
       font-size: 13px;
       font-weight: 700;
-      padding: 9px;
+      padding: 10px;
       cursor: pointer;
+      transition: opacity 0.15s;
     }
+    .cd-submit:hover { opacity: 0.92; }
 
     /* Share Modal */
     #share-modal-backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(14, 24, 23, 0.62);
+      background: rgba(14, 24, 23, 0.65);
       z-index: 80;
       display: none;
       align-items: center;
       justify-content: center;
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(6px);
     }
     #share-modal-backdrop.open { display: flex; }
     .share-modal {
-      width: 560px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 18px;
+      width: 580px;
+      background: #fdfbf7;
+      border: 1px solid rgba(223, 178, 91, 0.4);
+      border-radius: 22px;
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.38);
       color: var(--ink);
+      animation: panelSlideIn 0.22s ease;
     }
     .share-head {
-      padding: 16px 20px;
-      background: var(--bg-dark);
+      padding: 18px 22px;
+      background: linear-gradient(135deg, #162423 0%, #1f3331 100%);
       color: #f6f2e9;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid rgba(223, 178, 91, 0.25);
+    }
+    .share-head-left { display: flex; align-items: center; gap: 10px; }
+    .share-head-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(223, 178, 91, 0.16);
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .share-body {
-      padding: 18px 20px;
+      padding: 20px 22px 22px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       font-size: 13.5px;
     }
     .share-perm-box {
-      background: #f0f6ff;
-      border: 1px solid #b6d8ff;
-      border-radius: 10px;
-      padding: 10px 12px;
-      color: #0f3a66;
-      line-height: 1.45;
-      font-size: 13px;
+      background: #ffffff;
+      border: 1px solid #e3dac7;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .share-perm-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .perm-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .perm-pill.allow { background: #e8f5ee; color: #166534; border: 1px solid #bbf7d0; }
+    .perm-pill.lock { background: #f4ead6; color: #8c6216; border: 1px solid #e7d4af; }
+    .share-card {
+      background: #ffffff;
+      border: 1px solid #e3dac7;
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .share-card-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .share-link-row {
       display: flex;
       gap: 8px;
+      align-items: center;
     }
-    .share-btn-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 4px;
+    .share-action-btn {
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 10px;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, opacity 0.15s;
     }
+    .share-action-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .share-action-btn.primary { background: var(--bg-dark); color: var(--gold-light); }
+    .share-action-btn.gold { background: linear-gradient(135deg, #e2b862 0%, #b78222 100%); color: #162423; }
   </style>
 </head>
 <body>
@@ -1294,17 +1422,32 @@
 
       <!-- Review / Edit / Comment / Share / Confirm Toolbar -->
       <div id="review-toolbar">
-        <span id="rt-role-badge" class="rt-badge">✎ Chế độ Sửa Text &amp; Comment</span>
-        <button class="rt-btn" onclick="toggleCommentDrawer()">💬 Comment <span id="rt-comment-count" class="rt-count">0</span></button>
-        <button id="rt-share-btn" class="rt-btn share" onclick="openShareModal()">🔗 Chia sẻ</button>
-        <button id="rt-reset-btn" class="rt-btn" onclick="resetEditsToDefault()" title="Khôi phục text gốc">↺ Gốc</button>
-        <button class="rt-btn confirm" onclick="confirmAndPresent()">✓ Confirm &amp; Trình chiếu</button>
+        <span id="rt-role-badge" class="rt-badge"><span class="rt-badge-dot"></span>Sửa Text &amp; Góp ý</span>
+        <button class="rt-btn" onclick="toggleCommentDrawer()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Comment <span id="rt-comment-count" class="rt-count">0</span>
+        </button>
+        <button id="rt-share-btn" class="rt-btn share" onclick="openShareModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          Chia sẻ
+        </button>
+        <button id="rt-reset-btn" class="rt-btn" onclick="resetEditsToDefault()" title="Khôi phục text gốc">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Gốc
+        </button>
+        <button class="rt-btn confirm" onclick="confirmAndPresent()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Confirm &amp; Trình chiếu
+        </button>
       </div>
 
       <!-- Comment Drawer -->
       <aside id="comment-drawer">
         <div class="cd-head">
-          <span id="cd-title">💬 Ghi chú &amp; Comment — Slide 01</span>
+          <div class="cd-head-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span id="cd-title">Ghi chú — Slide 01</span>
+          </div>
           <button class="cd-close" onclick="toggleCommentDrawer(false)">✕</button>
         </div>
         <div id="cd-list" class="cd-list"></div>
@@ -1319,26 +1462,41 @@
       <div id="share-modal-backdrop" onclick="if(event.target===this) closeShareModal()">
         <div class="share-modal">
           <div class="share-head">
-            <strong style="font-size:15.5px">🔗 Chia sẻ quyền Sửa Text &amp; Comment</strong>
+            <div class="share-head-left">
+              <div class="share-head-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              </div>
+              <div>
+                <div style="font-size:15.5px;font-weight:700">Chia sẻ quyền Sửa Text &amp; Comment</div>
+                <div style="font-size:12px;color:#b4c2be">Gửi cho sếp hoặc team xem &amp; góp ý nội dung</div>
+              </div>
+            </div>
             <button class="cd-close" onclick="closeShareModal()">✕</button>
           </div>
           <div class="share-body">
             <div class="share-perm-box">
-              <b>Phân quyền người nhận link:</b> Chỉ được <b>bôi đen sửa nội dung chữ (Text)</b> và <b>để lại Comment</b> trên từng slide. Toàn bộ bố cục và <b>Demo Bot tương tác (Messenger, Popup, Zalo, VietQR)</b> được khóa nguyên vẹn.
-            </div>
-            <div>
-              <label style="display:block;font-weight:700;margin-bottom:5px">Link chia sẻ (đã đóng gói nội dung sửa &amp; comment):</label>
-              <div class="share-link-row">
-                <input id="share-url-input" class="cd-input mono" type="text" readonly style="font-size:12px;background:#f8fafc" />
-                <button class="rt-btn share" style="height:36px;padding:0 14px" onclick="copyShareLink()">📋 Copy Link</button>
+              <div style="font-size:12.5px;font-weight:700;color:var(--ink)">Phân quyền của người nhận link:</div>
+              <div class="share-perm-pills">
+                <span class="perm-pill allow">✓ Bôi đen sửa chữ (Text)</span>
+                <span class="perm-pill allow">✓ Thêm Comment</span>
+                <span class="perm-pill lock">🔒 Khóa Demo Bot &amp; Bố cục</span>
               </div>
-              <div id="share-copy-status" style="font-size:12px;color:#15803d;font-weight:600;margin-top:4px;min-height:16px"></div>
             </div>
-            <div>
-              <label style="display:block;font-weight:700;margin-bottom:5px">Hoặc gửi lời mời qua Email:</label>
+
+            <div class="share-card">
+              <div class="share-card-label">1. Chia sẻ qua Link trực tiếp</div>
+              <div class="share-link-row">
+                <input id="share-url-input" class="cd-input mono" type="text" readonly style="font-size:12px;background:#f8f6f0" />
+                <button class="share-action-btn primary" onclick="copyShareLink()">Copy Link</button>
+              </div>
+              <div id="share-copy-status" style="font-size:12px;color:#15803d;font-weight:600;min-height:16px"></div>
+            </div>
+
+            <div class="share-card">
+              <div class="share-card-label">2. Gửi lời mời qua Email</div>
               <div class="share-link-row">
                 <input id="share-email-input" class="cd-input" type="email" placeholder="nhap-email@congty.com" />
-                <button class="rt-btn confirm" style="height:36px;padding:0 14px" onclick="sendShareEmail()">✉️ Mở Email gửi</button>
+                <button class="share-action-btn gold" onclick="sendShareEmail()">Mở Email gửi</button>
               </div>
             </div>
           </div>
@@ -1912,18 +2070,23 @@
       if (countEl) countEl.textContent = String(list.length);
 
       const titleEl = document.getElementById('cd-title');
-      if (titleEl) titleEl.textContent = `💬 Ghi chú & Comment — Slide ${String(currentIndex + 1).padStart(2, '0')}`;
+      if (titleEl) titleEl.textContent = `Ghi chú — Slide ${String(currentIndex + 1).padStart(2, '0')}`;
 
       const wrap = document.getElementById('cd-list');
       if (!wrap) return;
       if (!list.length) {
-        wrap.innerHTML = '<div style="text-align:center;color:#6b7371;padding:24px 12px;font-size:13px">Chưa có comment nào cho slide này.<br>Nhập góp ý bên dưới nhé.</div>';
+        wrap.innerHTML = '<div style="text-align:center;color:#787163;padding:34px 16px;font-size:13px;line-height:1.5">Chưa có comment nào cho slide này.<br>Nhập góp ý ở khung bên dưới.</div>';
         return;
       }
-      wrap.innerHTML = list.map((c) => `
+      wrap.innerHTML = list.map((c) => {
+        const initial = escapeHtml((c.author || 'K').trim().charAt(0).toUpperCase());
+        return `
         <div class="cd-item ${c.resolved ? 'resolved' : ''}">
           <div class="cd-item-top">
-            <b>${escapeHtml(c.author)}</b>
+            <div class="cd-author-wrap">
+              <span class="cd-avatar">${initial}</span>
+              <b>${escapeHtml(c.author)}</b>
+            </div>
             <span>${escapeHtml(c.time)}</span>
           </div>
           <div>${escapeHtml(c.text)}</div>
@@ -1932,7 +2095,8 @@
             ${!isSharedGuest ? `<button class="cd-mini-btn" onclick="deleteComment('${key}', '${c.id}')">Xóa</button>` : ''}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function addCommentForCurrentSlide() {
