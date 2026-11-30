@@ -18,9 +18,12 @@ import {
 
 export function App() {
   const [isStaffMode, setIsStaffMode] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === 'undefined') return true;
     const params = new URLSearchParams(window.location.search);
-    return params.get('mode') === 'staff' || window.location.hash === '#staff';
+    if (params.get('mode') === 'brochure' || window.location.hash === '#brochure') {
+      return false;
+    }
+    return true;
   });
   const [lang, setLang] = useState<Language>('vi');
   const [currentPage, setCurrentPage] = useState<BrochurePage>(0);
@@ -216,9 +219,7 @@ export function App() {
 
   const openStaffPortal = () => {
     setIsStaffMode(true);
-    const url = new URL(window.location.href);
-    url.searchParams.set('mode', 'staff');
-    window.history.replaceState({}, '', url.toString());
+    window.history.replaceState({}, '', window.location.pathname);
   };
 
   if (isStaffMode) {
@@ -227,9 +228,9 @@ export function App() {
         <StaffPortal
           onBackToBrochure={() => {
             setIsStaffMode(false);
-            if (window.location.search.includes('mode=staff')) {
-              window.history.replaceState({}, '', window.location.pathname);
-            }
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', 'brochure');
+            window.history.replaceState({}, '', url.toString());
           }}
         />
       </MotionConfig>
