@@ -499,6 +499,265 @@
     .phase-list li { display: flex; gap: 10px; align-items: flex-start; }
     .phase-check { font-weight: 800; color: var(--gold-light); flex-shrink: 0; }
     .phase-2 .phase-check { color: var(--teal); }
+
+    /* REVIEW / EDIT / COMMENT / SHARE / CONFIRM MODE */
+    #review-toolbar {
+      position: absolute;
+      top: 14px;
+      right: 24px;
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(22, 36, 35, 0.92);
+      border: 1px solid #355451;
+      border-radius: 12px;
+      padding: 6px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    body.is-presenting #review-toolbar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+    }
+    .rt-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-light);
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: rgba(223, 178, 91, 0.14);
+      white-space: nowrap;
+    }
+    .rt-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid #3c5e5a;
+      background: #203432;
+      color: #f6f2e9;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .rt-btn:hover { background: #2a4441; }
+    .rt-btn.confirm {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .rt-btn.confirm:hover { background: #15803d; }
+    .rt-btn.share {
+      background: #0084ff;
+      border-color: #0084ff;
+      color: #ffffff;
+    }
+    .rt-btn.share:hover { background: #0073e6; }
+    .rt-count {
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    body.is-editing [data-editable-id] {
+      outline: 1.5px dashed rgba(145, 102, 24, 0.4);
+      outline-offset: 3px;
+      border-radius: 4px;
+      cursor: text;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: outline-color 0.15s ease, background-color 0.15s ease;
+    }
+    body.is-editing .slide.dark [data-editable-id] {
+      outline-color: rgba(223, 178, 91, 0.45);
+    }
+    body.is-editing [data-editable-id]:hover {
+      outline-color: var(--msg-blue);
+      background-color: rgba(0, 132, 255, 0.06);
+    }
+    body.is-editing [data-editable-id]:focus {
+      outline: 2px solid var(--msg-blue);
+      background-color: rgba(0, 132, 255, 0.1);
+    }
+
+    /* Comment Drawer */
+    #comment-drawer {
+      position: absolute;
+      top: 60px;
+      right: 24px;
+      bottom: 62px;
+      width: 360px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      z-index: 75;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      color: var(--ink);
+    }
+    #comment-drawer.open { display: flex; }
+    .cd-head {
+      padding: 14px 16px;
+      background: var(--bg-dark);
+      color: #f6f2e9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .cd-close {
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .cd-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #faf8f2;
+    }
+    .cd-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .cd-item.resolved { opacity: 0.6; background: #f3f4f6; }
+    .cd-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .cd-item-top b { color: var(--ink); font-size: 13px; }
+    .cd-item-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .cd-mini-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .cd-mini-btn:hover { background: #f0f2f5; color: var(--ink); }
+    .cd-form {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cd-input, .cd-textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      background: #fff;
+    }
+    .cd-textarea { resize: none; height: 68px; }
+    .cd-submit {
+      border: none;
+      border-radius: 8px;
+      background: var(--msg-blue);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px;
+      cursor: pointer;
+    }
+
+    /* Share Modal */
+    #share-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 24, 23, 0.62);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    #share-modal-backdrop.open { display: flex; }
+    .share-modal {
+      width: 560px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      color: var(--ink);
+    }
+    .share-head {
+      padding: 16px 20px;
+      background: var(--bg-dark);
+      color: #f6f2e9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .share-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 13.5px;
+    }
+    .share-perm-box {
+      background: #f0f6ff;
+      border: 1px solid #b6d8ff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #0f3a66;
+      line-height: 1.45;
+      font-size: 13px;
+    }
+    .share-link-row {
+      display: flex;
+      gap: 8px;
+    }
+    .share-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
@@ -1033,11 +1292,65 @@
         </div>
       </section>
 
+      <!-- Review / Edit / Comment / Share / Confirm Toolbar -->
+      <div id="review-toolbar">
+        <span id="rt-role-badge" class="rt-badge">✎ Chế độ Sửa Text &amp; Comment</span>
+        <button class="rt-btn" onclick="toggleCommentDrawer()">💬 Comment <span id="rt-comment-count" class="rt-count">0</span></button>
+        <button id="rt-share-btn" class="rt-btn share" onclick="openShareModal()">🔗 Chia sẻ</button>
+        <button id="rt-reset-btn" class="rt-btn" onclick="resetEditsToDefault()" title="Khôi phục text gốc">↺ Gốc</button>
+        <button class="rt-btn confirm" onclick="confirmAndPresent()">✓ Confirm &amp; Trình chiếu</button>
+      </div>
+
+      <!-- Comment Drawer -->
+      <aside id="comment-drawer">
+        <div class="cd-head">
+          <span id="cd-title">💬 Ghi chú &amp; Comment — Slide 01</span>
+          <button class="cd-close" onclick="toggleCommentDrawer(false)">✕</button>
+        </div>
+        <div id="cd-list" class="cd-list"></div>
+        <div class="cd-form">
+          <input id="cd-author" class="cd-input" type="text" placeholder="Tên của bạn (VD: Sếp / Huy)" />
+          <textarea id="cd-text" class="cd-textarea" placeholder="Nhập góp ý cho slide này..."></textarea>
+          <button class="cd-submit" onclick="addCommentForCurrentSlide()">Gửi comment</button>
+        </div>
+      </aside>
+
+      <!-- Share Modal -->
+      <div id="share-modal-backdrop" onclick="if(event.target===this) closeShareModal()">
+        <div class="share-modal">
+          <div class="share-head">
+            <strong style="font-size:15.5px">🔗 Chia sẻ quyền Sửa Text &amp; Comment</strong>
+            <button class="cd-close" onclick="closeShareModal()">✕</button>
+          </div>
+          <div class="share-body">
+            <div class="share-perm-box">
+              <b>Phân quyền người nhận link:</b> Chỉ được <b>bôi đen sửa nội dung chữ (Text)</b> và <b>để lại Comment</b> trên từng slide. Toàn bộ bố cục và <b>Demo Bot tương tác (Messenger, Popup, Zalo, VietQR)</b> được khóa nguyên vẹn.
+            </div>
+            <div>
+              <label style="display:block;font-weight:700;margin-bottom:5px">Link chia sẻ (đã đóng gói nội dung sửa &amp; comment):</label>
+              <div class="share-link-row">
+                <input id="share-url-input" class="cd-input mono" type="text" readonly style="font-size:12px;background:#f8fafc" />
+                <button class="rt-btn share" style="height:36px;padding:0 14px" onclick="copyShareLink()">📋 Copy Link</button>
+              </div>
+              <div id="share-copy-status" style="font-size:12px;color:#15803d;font-weight:600;margin-top:4px;min-height:16px"></div>
+            </div>
+            <div>
+              <label style="display:block;font-weight:700;margin-bottom:5px">Hoặc gửi lời mời qua Email:</label>
+              <div class="share-link-row">
+                <input id="share-email-input" class="cd-input" type="email" placeholder="nhap-email@congty.com" />
+                <button class="rt-btn confirm" style="height:36px;padding:0 14px" onclick="sendShareEmail()">✉️ Mở Email gửi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Bottom HUD -->
       <div id="hud" class="is-dark">
         <div id="hud-left">Khoi Minh Gifts • Bộ sưu tập Một Lát Đông Sơn</div>
         <div id="hud-controls">
           <div class="dots" id="dots"></div>
+          <button id="hud-edit-btn" class="nav-btn" onclick="enterEditMode()" style="display:none" title="Mở chế độ sửa text &amp; comment">✎ Sửa / Góp ý</button>
           <button class="nav-btn" onclick="prevSlide()">← Trước</button>
           <div id="slide-counter">01 / 06</div>
           <button class="nav-btn" onclick="nextSlide()">Tiếp →</button>
@@ -1445,7 +1758,7 @@
 
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) {
         if (e.key === 'Escape' && popupOpen) toggleDemoPopup(false);
         return;
       }
@@ -1461,6 +1774,284 @@
         toggleDemoPopup(false);
       }
     });
+
+    /* ==================== EDIT TEXT, COMMENT, CONFIRM & SHARE ==================== */
+    const STORAGE_KEY_EDITS = 'mlds_slide_text_edits_v1';
+    const STORAGE_KEY_COMMENTS = 'mlds_slide_comments_v1';
+    const STORAGE_KEY_AUTHOR = 'mlds_slide_comment_author_v1';
+    const ONLINE_SLIDE_URL = 'https://jaynguyen140159.github.io/mlds/slide/';
+
+    let isEditMode = true;
+    let isSharedGuest = false;
+    let commentsBySlide = {};
+    const defaultTextMap = {};
+
+    const PROTECTED_SELECTORS = '.messenger-phone, .msg-confirm-box, #pay-preview-box, .zalo-window, .demo-action-box, #hud, #review-toolbar, #comment-drawer, #share-modal-backdrop';
+
+    function encodeStateB64(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeStateB64(str) {
+      const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+      const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function initEditableTargets() {
+      const selectors = [
+        '.slide h1', '.slide h2', '.slide h3', '.slide h4',
+        '.slide .eyebrow', '.slide .serif-sub', '.slide .slide-badge',
+        '.slide .prob-item p', '.slide .arch-body p', '.slide .arch-list li',
+        '.slide .msg-feat-card p', '.slide .step-card p',
+        '.slide .phase-list li span:last-child',
+        '.slide .summary-bar span:not(.summary-arrow)',
+        '.slide .kv-table td:last-child'
+      ];
+      let idx = 0;
+      slides.forEach((slideEl) => {
+        const nodes = slideEl.querySelectorAll(selectors.join(','));
+        nodes.forEach((el) => {
+          if (el.closest(PROTECTED_SELECTORS)) return;
+          if (el.dataset.editableId) return;
+          const id = `t${idx++}`;
+          el.dataset.editableId = id;
+          defaultTextMap[id] = el.innerText;
+          el.addEventListener('input', () => {
+            saveEditsToStorage();
+          });
+        });
+      });
+    }
+
+    function collectCurrentEdits() {
+      const edits = {};
+      document.querySelectorAll('[data-editable-id]').forEach((el) => {
+        const id = el.dataset.editableId;
+        if (el.innerText !== defaultTextMap[id]) {
+          edits[id] = el.innerText;
+        }
+      });
+      return edits;
+    }
+
+    function applyTextEdits(edits) {
+      if (!edits) return;
+      document.querySelectorAll('[data-editable-id]').forEach((el) => {
+        const id = el.dataset.editableId;
+        if (Object.prototype.hasOwnProperty.call(edits, id)) {
+          el.innerText = edits[id];
+        }
+      });
+    }
+
+    function saveEditsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_EDITS, JSON.stringify(collectCurrentEdits()));
+      } catch (_) {}
+    }
+
+    function saveCommentsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_COMMENTS, JSON.stringify(commentsBySlide));
+      } catch (_) {}
+    }
+
+    function setEditMode(enabled) {
+      isEditMode = enabled;
+      document.body.classList.toggle('is-editing', enabled);
+      document.body.classList.toggle('is-presenting', !enabled);
+      document.querySelectorAll('[data-editable-id]').forEach((el) => {
+        el.contentEditable = enabled ? 'true' : 'false';
+      });
+      const hudEditBtn = document.getElementById('hud-edit-btn');
+      if (hudEditBtn) {
+        hudEditBtn.style.display = enabled ? 'none' : 'inline-flex';
+      }
+      if (!enabled) {
+        toggleCommentDrawer(false);
+        closeShareModal();
+      }
+    }
+
+    function confirmAndPresent() {
+      saveEditsToStorage();
+      saveCommentsToStorage();
+      setEditMode(false);
+    }
+
+    function enterEditMode() {
+      setEditMode(true);
+    }
+
+    function resetEditsToDefault() {
+      if (!confirm('Khôi phục toàn bộ chữ về nội dung gốc ban đầu?')) return;
+      document.querySelectorAll('[data-editable-id]').forEach((el) => {
+        el.innerText = defaultTextMap[el.dataset.editableId] || el.innerText;
+      });
+      localStorage.removeItem(STORAGE_KEY_EDITS);
+    }
+
+    function toggleCommentDrawer(force) {
+      const drawer = document.getElementById('comment-drawer');
+      const next = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
+      drawer.classList.toggle('open', next);
+      if (next) renderCommentsForCurrentSlide();
+    }
+
+    function renderCommentsForCurrentSlide() {
+      const key = String(currentIndex + 1);
+      const list = commentsBySlide[key] || [];
+      const countEl = document.getElementById('rt-comment-count');
+      if (countEl) countEl.textContent = String(list.length);
+
+      const titleEl = document.getElementById('cd-title');
+      if (titleEl) titleEl.textContent = `💬 Ghi chú & Comment — Slide ${String(currentIndex + 1).padStart(2, '0')}`;
+
+      const wrap = document.getElementById('cd-list');
+      if (!wrap) return;
+      if (!list.length) {
+        wrap.innerHTML = '<div style="text-align:center;color:#6b7371;padding:24px 12px;font-size:13px">Chưa có comment nào cho slide này.<br>Nhập góp ý bên dưới nhé.</div>';
+        return;
+      }
+      wrap.innerHTML = list.map((c) => `
+        <div class="cd-item ${c.resolved ? 'resolved' : ''}">
+          <div class="cd-item-top">
+            <b>${escapeHtml(c.author)}</b>
+            <span>${escapeHtml(c.time)}</span>
+          </div>
+          <div>${escapeHtml(c.text)}</div>
+          <div class="cd-item-actions">
+            <button class="cd-mini-btn" onclick="toggleResolveComment('${key}', '${c.id}')">${c.resolved ? '↺ Mở lại' : '✓ Đã xử lý'}</button>
+            ${!isSharedGuest ? `<button class="cd-mini-btn" onclick="deleteComment('${key}', '${c.id}')">Xóa</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addCommentForCurrentSlide() {
+      const authorEl = document.getElementById('cd-author');
+      const textEl = document.getElementById('cd-text');
+      const author = (authorEl.value || '').trim() || (isSharedGuest ? 'Người nhận link' : 'Chủ sở hữu');
+      const text = (textEl.value || '').trim();
+      if (!text) return;
+
+      try { localStorage.setItem(STORAGE_KEY_AUTHOR, author); } catch (_) {}
+      const key = String(currentIndex + 1);
+      if (!commentsBySlide[key]) commentsBySlide[key] = [];
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${now.getDate()}/${now.getMonth() + 1}`;
+      commentsBySlide[key].push({
+        id: 'c' + Date.now(),
+        author,
+        text,
+        time,
+        resolved: false
+      });
+      textEl.value = '';
+      saveCommentsToStorage();
+      renderCommentsForCurrentSlide();
+    }
+
+    function toggleResolveComment(slideKey, commentId) {
+      const list = commentsBySlide[slideKey] || [];
+      const item = list.find((c) => c.id === commentId);
+      if (item) item.resolved = !item.resolved;
+      saveCommentsToStorage();
+      renderCommentsForCurrentSlide();
+    }
+
+    function deleteComment(slideKey, commentId) {
+      if (isSharedGuest) return;
+      commentsBySlide[slideKey] = (commentsBySlide[slideKey] || []).filter((c) => c.id !== commentId);
+      saveCommentsToStorage();
+      renderCommentsForCurrentSlide();
+    }
+
+    function buildShareUrl() {
+      const base = (window.location.protocol === 'https:' || window.location.hostname !== '127.0.0.1')
+        ? `${window.location.origin}${window.location.pathname}`
+        : ONLINE_SLIDE_URL;
+      const payload = {
+        role: 'text',
+        edits: collectCurrentEdits(),
+        comments: commentsBySlide
+      };
+      return `${base}#share=${encodeStateB64(payload)}`;
+    }
+
+    function openShareModal() {
+      document.getElementById('share-url-input').value = buildShareUrl();
+      document.getElementById('share-copy-status').textContent = '';
+      document.getElementById('share-modal-backdrop').classList.add('open');
+    }
+
+    function closeShareModal() {
+      document.getElementById('share-modal-backdrop').classList.remove('open');
+    }
+
+    function copyShareLink() {
+      const input = document.getElementById('share-url-input');
+      input.select();
+      navigator.clipboard?.writeText(input.value).catch(() => {});
+      document.getElementById('share-copy-status').textContent = '✓ Đã copy link chia sẻ (chỉ có quyền sửa text & comment)!';
+    }
+
+    function sendShareEmail() {
+      const email = (document.getElementById('share-email-input').value || '').trim();
+      const link = document.getElementById('share-url-input').value || buildShareUrl();
+      const subject = encodeURIComponent('Mời góp ý & sửa nội dung Slide Quy trình Tự động hóa — Một Lát Đông Sơn');
+      const body = encodeURIComponent(
+        `Chào bạn,\n\nMình gửi bạn link xem và góp ý Slide Quy trình Tự động hóa (Một Lát Đông Sơn).\n` +
+        `Bạn có quyền bôi đen sửa trực tiếp nội dung chữ (Text) và để lại Comment cho từng slide (phần Demo Bot được giữ nguyên).\n\n` +
+        `Link mở slide: ${link}\n\n` +
+        `Sau khi sửa xong, bạn bấm "Confirm & Trình chiếu" để xem thử hoặc bấm "Chia sẻ" -> "Copy Link" gửi lại cho mình nhé.`
+      );
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`;
+    }
+
+    function loadSavedReviewState() {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#share=')) {
+        try {
+          const decoded = decodeStateB64(hash.slice('#share='.length));
+          if (decoded.role === 'text') {
+            isSharedGuest = true;
+            const badge = document.getElementById('rt-role-badge');
+            if (badge) badge.textContent = '🔒 Khách: Chỉ sửa Text & Comment';
+            const resetBtn = document.getElementById('rt-reset-btn');
+            if (resetBtn) resetBtn.style.display = 'none';
+          }
+          if (decoded.edits) applyTextEdits(decoded.edits);
+          if (decoded.comments) commentsBySlide = decoded.comments;
+          return;
+        } catch (_) {}
+      }
+      try {
+        const savedEdits = JSON.parse(localStorage.getItem(STORAGE_KEY_EDITS) || 'null');
+        if (savedEdits) applyTextEdits(savedEdits);
+        const savedComments = JSON.parse(localStorage.getItem(STORAGE_KEY_COMMENTS) || 'null');
+        if (savedComments) commentsBySlide = savedComments;
+        const savedAuthor = localStorage.getItem(STORAGE_KEY_AUTHOR);
+        if (savedAuthor) document.getElementById('cd-author').value = savedAuthor;
+      } catch (_) {}
+    }
+
+    const _origUpdateChrome = updateChrome;
+    updateChrome = function(idx) {
+      _origUpdateChrome(idx);
+      renderCommentsForCurrentSlide();
+    };
+
+    initEditableTargets();
+    loadSavedReviewState();
+    setEditMode(true);
 
     if (window.gsap) {
       const mm = gsap.matchMedia();
