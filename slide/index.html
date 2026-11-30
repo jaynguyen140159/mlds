@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tự Động Hóa Quy Trình Bán Hàng — Một Lát Đông Sơn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Dancing+Script:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Lora:ital,wght@0,500;1,500&family=Merriweather:wght@400;700&family=Montserrat:wght@600;700&family=Pacifico&family=Patrick+Hand&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #162423;
+      --bg-dark-2: #1f3331;
+      --bg-ivory: #f6f2e9;
+      --bg-ivory-2: #ece6d8;
+      --surface: #ffffff;
+      --border: #dcd4c3;
+      --ink: #162423;
+      --muted: #505856;
+      --gold: #916618;
+      --gold-light: #dfb25b;
+      --teal: #16687a;
+      --msg-blue: #0084ff;
+      --msg-gray: #f0f2f5;
+      --msg-border: #e4e6eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0e1817;
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #stage {
+      width: 1600px;
+      height: 900px;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      transform-origin: center center;
+      background: var(--bg-ivory);
+    }
+
+    #progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      z-index: 60;
+    }
+    #progress-bar {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-light), var(--gold));
+      transform-origin: left center;
+      transform: scaleX(0.166);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1600px;
+      height: 900px;
+      visibility: hidden;
+      opacity: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 52px 72px 68px;
+      background: var(--bg-ivory);
+      overflow: hidden;
+    }
+    .slide.dark { background: var(--bg-dark); color: #f6f2e9; }
+    .slide.full-bleed { padding: 0; flex-direction: row; }
+
+    .eyebrow {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .eyebrow.blue { color: var(--msg-blue); }
+    .eyebrow.teal { color: var(--teal); }
+    .eyebrow.light { color: var(--gold-light); }
+
+    h1 { font-size: 56px; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; }
+    h2 { font-size: 38px; font-weight: 800; line-height: 1.16; letter-spacing: -0.015em; color: var(--ink); }
+    .slide.dark h2 { color: #f6f2e9; }
+    h3 { font-size: 20px; font-weight: 700; line-height: 1.25; }
+
+    .serif-sub {
+      font-family: 'Lora', Georgia, serif;
+      font-style: italic;
+      font-size: 22px;
+      line-height: 1.5;
+      color: #c5d2ce;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+      flex-shrink: 0;
+    }
+    .slide-header-left { display: flex; flex-direction: column; gap: 6px; }
+    .slide-badge {
+      font-size: 14px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--bg-ivory-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Bottom HUD */
+    #hud {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 50px;
+      padding: 0 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 50;
+      pointer-events: none;
+    }
+    #hud-left { font-size: 13px; font-weight: 500; color: #6b7371; }
+    #hud.is-dark #hud-left { color: #95a8a3; }
+    #hud-controls { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+    .dots { display: flex; align-items: center; gap: 7px; margin-right: 8px; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 999px;
+      background: rgba(120, 128, 126, 0.35);
+      border: none; cursor: pointer; transition: all 0.25s ease;
+    }
+    .dot.active { width: 24px; background: var(--gold); }
+    #hud.is-dark .dot.active { background: var(--gold-light); }
+
+    .nav-btn {
+      height: 30px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid rgba(120, 128, 126, 0.35);
+      background: rgba(255, 255, 255, 0.85); color: var(--ink);
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nav-btn:hover { background: #ffffff; }
+    #hud.is-dark .nav-btn { background: rgba(31, 51, 49, 0.88); border-color: #3a5c58; color: #f6f2e9; }
+    #slide-counter { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; min-width: 54px; text-align: center; color: var(--muted); }
+    #hud.is-dark #slide-counter { color: #c5d2ce; }
+
+    /* SLIDE 1: COVER */
+    .cover-left { flex: 1; padding: 68px 56px 76px 72px; display: flex; flex-direction: column; justify-content: space-between; }
+    .cover-right { width: 610px; position: relative; overflow: hidden; border-left: 1px solid #2d4744; flex-shrink: 0; }
+    .cover-drum { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-stats {
+      position: absolute; left: 28px; right: 28px; bottom: 56px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    .cover-stat {
+      background: rgba(22, 36, 35, 0.88); border: 1px solid #355451;
+      border-radius: 12px; padding: 14px 12px; text-align: center; backdrop-filter: blur(8px);
+    }
+    .cover-stat strong { display: block; font-size: 22px; font-weight: 800; color: var(--gold-light); }
+    .cover-stat span { font-size: 13px; color: #c5d2ce; }
+    .pill-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 12px 18px; border-radius: 12px;
+      background: #203432; border: 1px solid #355451;
+      font-size: 15px; font-weight: 600; color: #f6f2e9;
+    }
+    .pill-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold-light); }
+
+    /* SLIDE 2: OVERVIEW */
+    .problem-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
+    .prob-item {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 20px; display: flex; gap: 14px; align-items: flex-start;
+    }
+    .prob-num { font-size: 28px; font-weight: 800; line-height: 1; color: var(--gold); }
+    .prob-num.teal { color: var(--teal); }
+    .prob-item h4 { font-size: 16px; font-weight: 700; margin-bottom: 4px; color: var(--ink); }
+    .prob-item p { font-size: 14px; line-height: 1.4; color: var(--muted); }
+
+    .arch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; flex: 1; }
+    .arch-card {
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      transition: background 0.28s ease, border-color 0.28s ease, transform 0.25s ease, box-shadow 0.28s ease;
+      cursor: pointer;
+    }
+    .arch-bar { height: 7px; width: 100%; background: var(--teal); transition: background 0.28s ease; }
+    .arch-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .arch-tag { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--teal); transition: color 0.28s ease; }
+    .arch-body h3 { font-size: 22px; color: var(--ink); transition: color 0.28s ease; }
+    .arch-body p { font-size: 15px; line-height: 1.48; color: var(--muted); transition: color 0.28s ease; }
+    .arch-list {
+      list-style: none; display: flex; flex-direction: column; gap: 8px;
+      margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border);
+      font-size: 14px; color: var(--ink); font-weight: 500;
+      transition: border-color 0.28s ease, color 0.28s ease;
+    }
+    .arch-card:hover {
+      background: var(--bg-dark);
+      border-color: var(--bg-dark);
+      transform: translateY(-4px);
+      box-shadow: 0 14px 28px rgba(22, 36, 35, 0.16);
+    }
+    .arch-card:hover .arch-bar { background: var(--gold-light); }
+    .arch-card:hover .arch-tag { color: var(--gold-light); }
+    .arch-card:hover .arch-body h3 { color: #f6f2e9; }
+    .arch-card:hover .arch-body p { color: #c5d2ce; }
+    .arch-card:hover .arch-list { border-top-color: #2f4946; color: #f6f2e9; }
+
+    .summary-bar {
+      margin-top: 18px; background: var(--bg-dark); border-radius: 14px;
+      padding: 15px 28px; display: flex; align-items: center; justify-content: space-between;
+      color: #f6f2e9; font-size: 16px; font-weight: 600;
+    }
+    .summary-arrow { color: var(--gold-light); font-size: 20px; font-weight: 700; }
+
+    /* SLIDE 3: LIVE INTERACTIVE MESSENGER + POPUP */
+    .split-messenger { display: grid; grid-template-columns: 520px 1fr; gap: 28px; flex: 1; min-height: 0; }
+    .msg-features { display: flex; flex-direction: column; gap: 12px; }
+    .msg-feat-card {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 14px;
+      padding: 15px 18px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .msg-feat-card h3 { font-size: 17px; color: var(--ink); }
+    .msg-feat-card p { font-size: 14px; line-height: 1.42; color: var(--muted); }
+    .demo-action-box {
+      background: var(--bg-dark); border-radius: 16px; padding: 18px 20px;
+      color: #f6f2e9; display: flex; flex-direction: column; gap: 10px; margin-top: auto;
+    }
+    .demo-btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .demo-btn {
+      border: 1px solid #355451; background: #203432; color: #f6f2e9;
+      padding: 8px 13px; border-radius: 9px; font-family: inherit;
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .demo-btn.primary { background: var(--msg-blue); border-color: var(--msg-blue); color: #fff; }
+    .demo-btn:hover { opacity: 0.92; }
+
+    .messenger-phone {
+      background: #ffffff; border: 2px solid #d0d7de; border-radius: 22px;
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      box-shadow: 0 14px 36px rgba(22, 36, 35, 0.12);
+    }
+    .msg-topbar {
+      padding: 12px 18px; border-bottom: 1px solid var(--msg-border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: #ffffff; flex-shrink: 0;
+    }
+    .msg-page-info { display: flex; align-items: center; gap: 12px; }
+    .msg-avatar {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--msg-border);
+      object-fit: contain; padding: 3px; background: #f6f2e9;
+    }
+    .msg-chat-area {
+      padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;
+      flex: 1; overflow-y: auto; background: #ffffff;
+    }
+    .bubble-user {
+      align-self: flex-end; background: var(--msg-blue); color: #ffffff;
+      padding: 9px 15px; border-radius: 18px 18px 4px 18px;
+      font-size: 14.5px; font-weight: 500; max-width: 82%;
+    }
+    .bubble-bot {
+      align-self: flex-start; background: var(--msg-gray); color: #050505;
+      padding: 9px 15px; border-radius: 18px 18px 18px 4px;
+      font-size: 14.5px; max-width: 90%; line-height: 1.4;
+    }
+    .msg-carousel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex-shrink: 0; }
+    .msg-card {
+      border: 1px solid var(--msg-border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column; background: #ffffff;
+    }
+    .msg-card img { width: 100%; height: 148px; object-fit: cover; }
+    .msg-card-meta { padding: 8px 10px; }
+    .msg-card-meta strong { display: block; font-size: 14px; color: #050505; }
+    .msg-card-meta span { font-size: 12.5px; color: #65676b; }
+    .msg-card-btn {
+      border: none; border-top: 1px solid var(--msg-border); background: #ffffff;
+      color: var(--msg-blue); font-family: inherit; font-size: 13.5px;
+      font-weight: 600; padding: 8px 6px; cursor: pointer;
+    }
+    .msg-card-btn:hover { background: #f0f6ff; }
+
+    /* Interactive Messenger Popup Webview inside Slide 3 */
+    #demo-webview-backdrop {
+      position: absolute; inset: 0; background: rgba(0, 0, 0, 0.48);
+      opacity: 0; visibility: hidden; z-index: 15;
+    }
+    #demo-webview-sheet {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 83%;
+      background: #f6f2e9; border-radius: 20px 20px 0 0; z-index: 20;
+      display: flex; flex-direction: column; box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.28);
+    }
+    .wv-header {
+      padding: 10px 18px; background: #ffffff; border-bottom: 1px solid var(--msg-border);
+      border-radius: 20px 20px 0 0; display: flex; align-items: center; justify-content: space-between;
+      font-size: 13.5px; font-weight: 600; color: #65676b; flex-shrink: 0;
+    }
+    .wv-close {
+      border: none; background: #f0f2f5; width: 28px; height: 28px;
+      border-radius: 50%; font-size: 14px; font-weight: 700; cursor: pointer; color: #050505;
+    }
+    .wv-body {
+      padding: 16px 20px; display: grid; grid-template-columns: 320px 1fr;
+      gap: 18px; flex: 1; align-items: start;
+    }
+    .engraving-frame-card {
+      background: #faf8f2;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .engraving-rect {
+      background: #ffffff;
+      border: 2px solid #1c201f;
+      height: 118px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 16px;
+      gap: 4px;
+      cursor: text;
+    }
+    .engraving-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #6f685a;
+    }
+    .add-line-bar { display: flex; gap: 8px; }
+    .add-line-btn {
+      flex: 1; border: 1px dashed var(--gold); background: #fffdf8; color: var(--gold);
+      border-radius: 8px; padding: 6px 10px; font-family: inherit;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .add-line-btn:hover { background: #f6eedc; }
+    .add-line-btn:disabled { opacity: 0.4; cursor: default; }
+    .rm-line-btn {
+      border: 1px solid var(--border); background: #fff; color: #8c3a3a;
+      border-radius: 8px; width: 32px; height: 34px; font-weight: 700; cursor: pointer;
+    }
+    .wv-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #e8e2d4; padding: 4px; border-radius: 10px; }
+    .wv-tab {
+      border: none; border-radius: 8px; padding: 8px; font-family: inherit;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; background: transparent; color: var(--muted);
+    }
+    .wv-tab.active { background: var(--bg-dark); color: #f6f2e9; }
+    .wv-input-row { display: flex; gap: 8px; align-items: center; }
+    .wv-input {
+      flex: 1; min-width: 0; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #fff; font-family: inherit; font-size: 14px; color: var(--ink);
+    }
+    .wv-select {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; font-family: inherit; font-size: 13px; color: var(--ink);
+    }
+
+    /* SLIDE 4: WOOD ENGRAVING + FANPAGE RESULT */
+    .engrave-grid { display: grid; grid-template-columns: 1fr 1.12fr; gap: 26px; flex: 1; min-height: 0; }
+    .engrave-card {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 18px;
+      padding: 22px 24px; display: flex; flex-direction: column; gap: 14px;
+    }
+
+    /* SLIDE 5: ORDER + EMAIL */
+    .order-grid { display: grid; grid-template-columns: 1fr 1.28fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+    .step-card {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 18px;
+      padding: 22px 24px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .step-card.featured { border: 2px solid var(--msg-blue); box-shadow: 0 12px 28px rgba(0, 132, 255, 0.1); }
+    .step-card.dark { background: var(--bg-dark); border-color: var(--bg-dark); color: #f6f2e9; }
+    .step-photo { width: 100%; height: 210px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); }
+    .msg-confirm-box {
+      background: var(--msg-gray); border: 1px solid var(--msg-border);
+      border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; flex: 1;
+    }
+    .msg-confirm-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .msg-confirm-row { display: flex; justify-content: space-between; font-size: 15px; padding: 6px 0; border-bottom: 1px dashed #d5d9df; }
+    .msg-confirm-row:last-child { border-bottom: none; }
+    .msg-confirm-btn { background: #ffffff; border-top: 1px solid var(--msg-border); padding: 13px; text-align: center; font-size: 16px; font-weight: 700; color: var(--msg-blue); }
+
+    /* SLIDE 5: KIOTVIET + ZALO */
+    .kv-zalo-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 24px; flex: 1; min-height: 0; }
+    table.kv-table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; flex: 1; }
+    .kv-table th { background: var(--bg-dark); color: #f6f2e9; text-align: left; padding: 13px 16px; font-size: 14px; font-weight: 700; }
+    .kv-table td { padding: 14px 16px; font-size: 14.5px; line-height: 1.4; border-top: 1px solid #eae3d4; vertical-align: middle; }
+    .kv-table tr:nth-child(even) td { background: #faf7f0; }
+    .dir-tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+    .dir-in { background: #e1eff2; color: var(--teal); }
+    .dir-out { background: #f4ead6; color: #8c6216; }
+
+    .zalo-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .zalo-pill { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .zalo-pill strong { display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px; }
+    .zalo-pill span { font-size: 12px; color: var(--muted); line-height: 1.35; display: block; }
+
+    .zalo-window {
+      background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 18px;
+      overflow: hidden; display: flex; flex-direction: column; flex: 1;
+      box-shadow: 0 10px 26px rgba(22, 36, 35, 0.1);
+    }
+    .zalo-topbar {
+      background: #ffffff; border-bottom: 1px solid #dbe2ea; padding: 11px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .zalo-badge {
+      background: #0068ff; color: #ffffff; font-size: 12px; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .zalo-stream {
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1;
+    }
+    .zalo-bubble {
+      background: #ffffff; border-radius: 12px; padding: 12px 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); max-width: 96%;
+      font-size: 13.5px; line-height: 1.45; color: #0f172a;
+    }
+    .zalo-file-card {
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 10px 12px; display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .pdf-icon {
+      width: 42px; height: 46px; border-radius: 8px; background: #dc2626;
+      color: #ffffff; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .zalo-preview-strip {
+      background: #faf8f2; border: 1px solid #d5ccb8; border-radius: 10px;
+      padding: 8px 12px; display: flex; align-items: center; gap: 12px;
+    }
+    .zalo-preview-strip img {
+      width: 170px; height: 52px; object-fit: contain; background: #fff;
+      border: 1px solid #1c201f; padding: 3px; flex-shrink: 0;
+    }
+    .pay-btn {
+      width: 100%; border: none; background: #ffffff; border-top: 1px solid var(--msg-border);
+      padding: 12px; text-align: center; font-family: inherit; font-size: 15px;
+      font-weight: 700; color: var(--msg-blue); cursor: pointer; transition: background 0.15s;
+    }
+    .pay-btn:hover { background: #eef6ff; }
+    .pay-btn.active { background: #0084ff; color: #ffffff; }
+
+    /* SLIDE 7: B2B + ROADMAP */
+    .b2b-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 20px; }
+    .b2b-sku-card { background: #ffffff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; align-items: stretch; height: 170px; }
+    .b2b-sku-card img { width: 158px; height: 170px; object-fit: cover; flex-shrink: 0; }
+    .b2b-sku-info { padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; flex: 1; }
+    .stock-pill { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; background: #e1eff2; color: var(--teal); align-self: flex-start; }
+    .stock-pill.gold { background: #f4ead6; color: #8c6216; }
+    .roadmap-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+    .phase-card { border-radius: 18px; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .phase-1 { background: var(--bg-dark); color: #f6f2e9; border: 1px solid #355451; }
+    .phase-2 { background: #ffffff; color: var(--ink); border: 2px solid var(--gold); }
+    .phase-list { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15.5px; line-height: 1.45; }
+    .phase-list li { display: flex; gap: 10px; align-items: flex-start; }
+    .phase-check { font-weight: 800; color: var(--gold-light); flex-shrink: 0; }
+    .phase-2 .phase-check { color: var(--teal); }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <div id="progress-track"><div id="progress-bar"></div></div>
+
+      <!-- ==================== SLIDE 1: COVER ==================== -->
+      <section class="slide dark full-bleed" data-dark="true">
+        <div class="cover-left">
+          <div class="anim-up" style="display:flex;align-items:center;gap:16px">
+            <div style="background:#f6f2e9;padding:8px;border-radius:12px;display:flex">
+              <img src="assets/logo-stacked.png" alt="Logo Khoi Minh Gifts" style="width:54px;height:54px;object-fit:contain" />
+            </div>
+            <div>
+              <div class="eyebrow light">KHOI MINH GIFTS</div>
+              <div style="font-size:15px;color:#b4c2be;margin-top:2px">Bộ sưu tập Một Lát Đông Sơn</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:20px">
+            <h1 class="anim-up" style="color:#f6f2e9">Tự Động Hóa Quy Trình Bán Hàng &amp; Xử Lý Đơn</h1>
+            <p class="serif-sub anim-up">Kết nối liền mạch từ tư vấn Fanpage Messenger, thiết kế khắc đế gỗ 10×3cm đến lõi dữ liệu KiotViet API và nhóm nhân viên nhận đơn Zalo (VNG).</p>
+          </div>
+
+          <div class="anim-up" style="display:flex;flex-direction:column;gap:16px">
+            <div class="pill-row">
+              <div class="pill"><span class="pill-dot"></span>Bot Messenger (Khách hàng)</div>
+              <div class="pill"><span class="pill-dot"></span>KiotViet API (Backend &amp; Kho)</div>
+              <div class="pill"><span class="pill-dot"></span>Zalo Bot VNG (Nhóm nhận đơn)</div>
+            </div>
+            <div style="font-size:14px;color:#8fa29d">Bản thuyết trình tương tác • Nhấn phím ← → hoặc Space để chuyển slide</div>
+          </div>
+        </div>
+
+        <div class="cover-right">
+          <img class="cover-drum anim-scale" src="assets/hero-drum-art.png" alt="Hoa văn Trống Đồng Đông Sơn" />
+          <div class="cover-stats anim-stagger">
+            <div class="cover-stat"><strong>12 Mẫu</strong><span>Lát cắt Đông Sơn</span></div>
+            <div class="cover-stat"><strong>10×3cm</strong><span>File PDF khắc laser</span></div>
+            <div class="cover-stat"><strong>24/7</strong><span>Đối soát &amp; báo đơn</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 2: PROBLEM + ARCHITECTURE ==================== -->
+      <section class="slide">
+        <div class="slide-header anim-up">
+          <div class="slide-header-left">
+            <div class="eyebrow">01 • BÀI TOÁN &amp; KIẾN TRÚC TỔNG THỂ</div>
+            <h2>Giải quyết 3 điểm nghẽn bằng hệ sinh thái 4 lớp khép kín</h2>
+          </div>
+          <div class="slide-badge">Khách hàng → Điều phối → KiotViet → Zalo VNG</div>
+        </div>
+
+        <div class="problem-strip">
+          <div class="prob-item anim-stagger">
+            <div class="prob-num">01</div>
+            <div>
+              <h4>Đứt mạch khi đẩy ra web ngoài</h4>
+              <p>Khách đang chat Fanpage phải thoát sang trình duyệt xem 12 mẫu → dễ bỏ dở.</p>
+            </div>
+          </div>
+          <div class="prob-item anim-stagger">
+            <div class="prob-num teal">02</div>
+            <div>
+              <h4>Đối soát &amp; nhập đơn thủ công</h4>
+              <p>Nhân viên check app ngân hàng từng khoản cọc, nhập tay KiotViet rồi báo Zalo.</p>
+            </div>
+          </div>
+          <div class="prob-item anim-stagger">
+            <div class="prob-num">03</div>
+            <div>
+              <h4>Rủi ro sai file khắc &amp; lệch kho</h4>
+              <p>Chữ 3 dòng / logo 10×3cm dễ truyền nhầm; sale báo giá sỉ thiếu tồn kho tức thì.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-grid">
+          <div class="arch-card anim-stagger">
+            <div class="arch-bar"></div>
+            <div class="arch-body">
+              <div class="arch-tag">Lớp 1 • Khách hàng</div>
+              <h3>Fanpage Messenger</h3>
+              <p>Tư vấn, gửi thẻ 12 mẫu, mở Popup custom 10×3cm, chọn COD/VietQR và nhận báo tiến độ giao hàng.</p>
+              <ul class="arch-list">
+                <li>• Không rời khung chat</li>
+                <li>• 0đ phí tin nhắn 24h</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-card anim-stagger">
+            <div class="arch-bar"></div>
+            <div class="arch-body">
+              <div class="arch-tag">Lớp 2 • Điều phối</div>
+              <h3>Backend &amp; App MLĐS</h3>
+              <p>Nhận Webhook Messenger, render file PDF 10×3cm, chạy bộ đọc Email 24/7 và Trang Nhân Viên B2B.</p>
+              <ul class="arch-list">
+                <li>• Tái sử dụng repo MLĐS</li>
+                <li>• Bảo mật khóa OAuth 2.0</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-card anim-stagger">
+            <div class="arch-bar"></div>
+            <div class="arch-body">
+              <div class="arch-tag">Lớp 3 • Dữ liệu lõi</div>
+              <h3>KiotViet Public API</h3>
+              <p>Đồng bộ tồn kho 12 mẫu, tự tạo phiếu Đặt hàng, ghi tiền cọc vào Sổ quỹ và bắn Webhook sau mua.</p>
+              <ul class="arch-list">
+                <li>• 1 nguồn dữ liệu duy nhất</li>
+                <li>• 0đ phí gọi Public API</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-card anim-stagger">
+            <div class="arch-bar"></div>
+            <div class="arch-body">
+              <div class="arch-tag">Lớp 4 • Nội bộ</div>
+              <h3>Zalo Bot (VNG)</h3>
+              <p>Mời trực tiếp vào Nhóm Zalo nhân viên nhận đơn, gửi mã đơn KiotViet kèm file PDF 10×3cm.</p>
+              <ul class="arch-list">
+                <li>• BOT_TOKEN chính thống</li>
+                <li>• Gửi trực tiếp PDF ≤ 50MB</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-bar anim-up">
+          <span>Khách hàng chỉ tương tác tại Fanpage</span>
+          <span class="summary-arrow">→</span>
+          <span>Mọi đơn &amp; tồn kho quy về 1 KiotViet</span>
+          <span class="summary-arrow">→</span>
+          <span>Nhân viên nhận đơn &amp; PDF tại Nhóm Zalo</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 3: LIVE INTERACTIVE MESSENGER + POPUP ==================== -->
+      <section class="slide">
+        <div class="slide-header anim-up">
+          <div class="slide-header-left">
+            <div class="eyebrow blue">02 • TRẢI NGHIỆM TƯƠNG TÁC TRỰC TIẾP TRÊN FANPAGE</div>
+            <h2>Thử nhắn tin, mở Popup tự custom &amp; gửi mẫu vào chat ngay tại đây</h2>
+          </div>
+          <div class="slide-badge" style="background:#e7f3ff;border-color:#b6d8ff;color:#0066cc">⚡ Có thể bấm &amp; gõ chữ thử trực tiếp</div>
+        </div>
+
+        <div class="split-messenger">
+          <div class="msg-features">
+            <div class="msg-feat-card anim-stagger">
+              <h3>1. Gửi đủ 12 mẫu rõ nét (2 dải 6 + 6)</h3>
+              <p>Ảnh vuông 1:1 hiện tên + giá (<b>Đồng 290k</b> / <b>Mạ Vàng 24K 450k</b>) ngay trong khung chat Messenger.</p>
+            </div>
+            <div class="msg-feat-card anim-stagger">
+              <h3>2. Bấm nút mở Popup nhỏ ngay trong app</h3>
+              <p>Trượt lên 80% màn hình (<span class="mono" style="color:var(--gold);font-weight:600">?mode=messenger</span>), khách tự nhập 3 dòng font riêng hoặc tải Logo công ty.</p>
+            </div>
+            <div class="msg-feat-card anim-stagger">
+              <h3>3. Chọn xong → Hỏi thông tin hoặc chọn thêm</h3>
+              <p>Popup đóng lại và trả mẫu <b>10×3cm</b> vào chat; Bot hỏi khách <b>Chọn thêm mẫu</b> hoặc <b>Nhập thông tin nhận hàng</b> để lên đơn.</p>
+            </div>
+
+            <div class="anim-stagger" style="background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;align-items:center;gap:14px;padding:10px 14px">
+              <img src="assets/base-sample-1.jpg" alt="Đế gỗ khắc thực tế" style="width:124px;height:74px;object-fit:cover;border-radius:8px;flex-shrink:0" />
+              <div style="font-size:13.5px;line-height:1.4;color:var(--muted)">
+                <b style="color:var(--ink);display:block;margin-bottom:2px">Thành phẩm đế gỗ khắc thực tế</b>
+                Khách tự chọn chữ 1–3 dòng (10 font) hoặc tải Logo tự tách nền ngay trên Popup.
+              </div>
+            </div>
+
+            <div class="demo-action-box anim-stagger">
+              <div style="font-size:13.5px;font-weight:700;color:var(--gold-light)">ĐIỀU KHIỂN DEMO KHI THUYẾT TRÌNH:</div>
+              <div class="demo-btn-row">
+                <button class="demo-btn primary" onclick="toggleDemoPopup(true)">▶ Mở Popup Custom</button>
+                <button class="demo-btn" onclick="sendMeaningInChat()">💬 Thử hỏi ý nghĩa mẫu</button>
+                <button class="demo-btn" onclick="resetDemoChat()">↺ Làm mới đoạn chat</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Messenger Frame -->
+          <div class="messenger-phone anim-scale">
+            <div class="msg-topbar">
+              <div class="msg-page-info">
+                <img class="msg-avatar" src="assets/logo-stacked.png" alt="Khoi Minh Gifts" />
+                <div>
+                  <div style="font-size:15.5px;font-weight:700;color:#050505">Khoi Minh Gifts — Một Lát Đông Sơn</div>
+                  <div style="font-size:12.5px;color:#31a24c;font-weight:600">● Đang hoạt động • Messenger</div>
+                </div>
+              </div>
+              <div style="font-size:12.5px;font-weight:600;color:#0084ff;background:#e7f3ff;padding:5px 12px;border-radius:999px">Bot AI đang trực</div>
+            </div>
+
+            <div class="msg-chat-area" id="live-chat-stream">
+              <div class="bubble-user">Shop gửi xem các mẫu &amp; giá Một Lát Đông Sơn nhé</div>
+              <div class="bubble-bot">Dạ bên em gửi 12 lát cắt hoa văn (Đồng <b>290k</b> • Mạ Vàng 24K <b>450k</b>). Anh/chị bấm <b>Tự khắc &amp; Đặt mẫu này</b> để mở Popup thiết kế đế gỗ nhé 👇</div>
+
+              <div class="msg-carousel">
+                <div class="msg-card">
+                  <img src="assets/mat-troi-vang-24k.jpg" alt="Mặt Trời 24K" />
+                  <div class="msg-card-meta"><strong>01. Mặt Trời</strong><span>Đồng 290k • 24K 450k</span></div>
+                  <button class="msg-card-btn" onclick="openPopupFor('01. Mặt Trời — Mạ Vàng 24K (450.000đ)')">Tự khắc &amp; Đặt mẫu này</button>
+                  <button class="msg-card-btn" onclick="sendMeaningInChat('mat-troi')">Xem ý nghĩa hoa văn</button>
+                </div>
+                <div class="msg-card">
+                  <img src="assets/thuan-phat-vang-24k.jpg" alt="Thuận Phát 24K" />
+                  <div class="msg-card-meta"><strong>10. Thuận Phát</strong><span>Đồng 290k • 24K 450k</span></div>
+                  <button class="msg-card-btn" onclick="openPopupFor('10. Thuận Phát — Mạ Vàng 24K (450.000đ)')">Tự khắc &amp; Đặt mẫu này</button>
+                  <button class="msg-card-btn" onclick="sendMeaningInChat('thuan-phat')">Xem ý nghĩa hoa văn</button>
+                </div>
+                <div class="msg-card">
+                  <img src="assets/com-moi-dong.jpg" alt="Cơm Mới Đồng" />
+                  <div class="msg-card-meta"><strong>02. Cơm Mới</strong><span>Đồng 290k • 24K 450k</span></div>
+                  <button class="msg-card-btn" onclick="openPopupFor('02. Cơm Mới — Đồng Cao Cấp (290.000đ)')">Tự khắc &amp; Đặt mẫu này</button>
+                  <button class="msg-card-btn" onclick="sendMeaningInChat('com-moi')">Xem ý nghĩa hoa văn</button>
+                </div>
+              </div>
+
+              <div id="live-chat-dynamic" style="display:flex;flex-direction:column;gap:10px"></div>
+            </div>
+
+            <!-- Interactive Popup Webview Overlay -->
+            <div id="demo-webview-backdrop" onclick="toggleDemoPopup(false)"></div>
+            <div id="demo-webview-sheet">
+              <div class="wv-header">
+                <button class="wv-close" onclick="toggleDemoPopup(false)">✕</button>
+                <span>🔒 khoiminhcst.vn/?mode=messenger&amp;sp=MLDS</span>
+                <span>⋯</span>
+              </div>
+              <div class="wv-body">
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <div style="font-size:13px;font-weight:700;color:var(--gold)" id="wv-product-title">01. Mặt Trời — Mạ Vàng 24K (450.000đ)</div>
+                  <div class="engraving-frame-card">
+                    <div class="engraving-rect" id="live-wood-preview" onclick="focusCenterInput()"></div>
+                    <div class="engraving-meta">
+                      <span>Bấm vào khung để nhập (tối đa 3 dòng)</span>
+                      <span id="live-char-count" class="mono">8/90</span>
+                    </div>
+                  </div>
+                  <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--muted)">
+                    ✓ Khắc <b>cùng 1 nội dung</b> chỉ tính <b>1 lần phí (+30.000đ)</b>.
+                  </div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:9px">
+                  <div class="wv-tabs">
+                    <button id="wv-base-khac" class="wv-tab active" onclick="switchWoodBase('khac')">Đế khắc (+30.000đ)</button>
+                    <button id="wv-base-tron" class="wv-tab" onclick="switchWoodBase('tron')">Đế gỗ trơn (+0đ)</button>
+                  </div>
+
+                  <div id="wv-engrave-section" style="display:flex;flex-direction:column;gap:8px">
+                    <div class="wv-tabs">
+                      <button id="wv-tab-text" class="wv-tab active" onclick="switchWvTab('text')">1. Khắc chữ (1–3 dòng)</button>
+                      <button id="wv-tab-logo" class="wv-tab" onclick="switchWvTab('logo')">2. Tải Logo riêng</button>
+                    </div>
+
+                    <div id="wv-form-text" style="display:flex;flex-direction:column;gap:8px">
+                      <div class="add-line-bar">
+                        <button id="btn-add-top" class="add-line-btn" onclick="toggleExtraLine('top', true)">+ Thêm dòng trên</button>
+                        <button id="btn-add-bottom" class="add-line-btn" onclick="toggleExtraLine('bottom', true)">+ Thêm dòng dưới</button>
+                      </div>
+
+                      <div id="row-top" class="wv-input-row" style="display:none">
+                        <input id="wv-in-top" class="wv-input" type="text" placeholder="Dòng trên (VD: Kỷ niệm 10 năm)" oninput="renderLiveWood()" />
+                        <select id="wv-fn-top" class="wv-select" onchange="renderLiveWood()"></select>
+                        <button class="rm-line-btn" onclick="toggleExtraLine('top', false)" title="Xóa dòng trên">×</button>
+                      </div>
+
+                      <div id="row-mid" class="wv-input-row">
+                        <input id="wv-in-mid" class="wv-input" type="text" value="Xin chào" placeholder="Dòng giữa (mặc định)" oninput="renderLiveWood()" />
+                        <select id="wv-fn-mid" class="wv-select" onchange="renderLiveWood()"></select>
+                      </div>
+
+                      <div id="row-bot" class="wv-input-row" style="display:none">
+                        <input id="wv-in-bot" class="wv-input" type="text" placeholder="Dòng dưới (VD: Hà Nội • 2026)" oninput="renderLiveWood()" />
+                        <select id="wv-fn-bot" class="wv-select" onchange="renderLiveWood()"></select>
+                        <button class="rm-line-btn" onclick="toggleExtraLine('bottom', false)" title="Xóa dòng dưới">×</button>
+                      </div>
+                    </div>
+
+                    <div id="wv-form-logo" style="display:none;background:#fff;border:1px dashed var(--teal);border-radius:12px;padding:14px;text-align:center">
+                      <div style="font-size:14px;font-weight:700;color:var(--ink)">Đã chọn: logo-khach-hang.jpg (có nền trắng)</div>
+                      <div style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">Hệ thống hỗ trợ tự động tách nền trắng trên trình duyệt hoặc API xóa nền AI.</div>
+                      <button id="btn-bg-remove" type="button" onclick="toggleLogoBgRemove()" style="border:none;border-radius:8px;background:var(--teal);color:#fff;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">
+                        ✨ Bật tự động xóa nền (Đang BẬT)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="wv-plain-note" style="display:none;background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;font-size:13.5px;line-height:1.45;color:var(--muted)">
+                    <b style="color:var(--ink);display:block;margin-bottom:4px">Đế gỗ tự nhiên nguyên bản (+0đ)</b>
+                    Không cần nhập chữ hay tải logo. Đơn hàng sẽ bỏ qua bước gửi file PDF xưởng khắc và chuyển thẳng sang đóng gói giao ngay.
+                  </div>
+
+                  <button id="wv-submit-btn" onclick="confirmLiveEngraving()" style="margin-top:4px;border:none;border-radius:10px;background:#0084ff;color:#fff;font-family:inherit;font-size:14.5px;font-weight:700;padding:11px;cursor:pointer">
+                    Xác nhận mẫu khắc (+30k) → Gửi vào chat Fanpage
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 4: ORDER CONFIRMATION & EMAIL ==================== -->
+      <section class="slide">
+        <div class="slide-header anim-up">
+          <div class="slide-header-left">
+            <div class="eyebrow">03 • XÁC NHẬN ĐƠN &amp; ĐỐI SOÁT THANH TOÁN</div>
+            <h2>Nhân viên duyệt 1 chạm → Khách xác nhận rõ → Tự khớp Email 24/7</h2>
+          </div>
+          <div class="slide-badge">Google Apps Script chạy ngầm 24/7</div>
+        </div>
+
+        <div class="order-grid">
+          <div class="step-card anim-stagger">
+            <div class="eyebrow">BƯỚC 1 • NHÂN VIÊN DUYỆT</div>
+            <img class="step-photo" src="assets/base-sample-1.jpg" alt="Ảnh đế gỗ khắc" />
+            <h3>Kiểm tra mẫu &amp; Ấn Xác nhận</h3>
+            <p style="font-size:15px;line-height:1.5;color:var(--muted)">Nhân viên kiểm tra ảnh mẫu khắc 10×3cm khách gửi (hoặc tự custom hộ trên Trang Nhân Viên) rồi bấm nút <b>Xác nhận đơn</b>.</p>
+            <div style="margin-top:auto;background:var(--bg-ivory);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:14px;font-weight:600;color:var(--ink)">
+              Kết quả: Tự động sinh mã đơn <span class="mono" style="color:var(--gold)">#MLDS1130A1</span>
+            </div>
+          </div>
+
+          <div class="step-card featured anim-stagger">
+            <div class="eyebrow blue">BƯỚC 2 • BẤM CHỌN THANH TOÁN TRÊN MESSENGER</div>
+            <div class="msg-confirm-box">
+              <div class="msg-confirm-body">
+                <div style="font-size:15.5px;font-weight:800;color:#050505">PHIẾU XÁC NHẬN ĐƠN #MLDS1130A1</div>
+                <div class="msg-confirm-row"><span style="color:#65676b">Sản phẩm</span><b>02 × Mặt Trời (Mạ Vàng 24K)</b></div>
+                <div class="msg-confirm-row"><span style="color:#65676b">Đế gỗ 10×3cm</span><b>Khắc laser (Đã duyệt mẫu)</b></div>
+                <div class="msg-confirm-row"><span style="color:#65676b">Người nhận</span><b>Nguyễn Quang Huy • 0793381666</b></div>
+                <div class="msg-confirm-row"><span style="color:#65676b">Tổng thanh toán</span><b style="color:#d93025;font-size:16.5px">930.000đ</b></div>
+              </div>
+              <button id="btn-pay-cod" class="pay-btn" onclick="selectPaymentDemo('cod')">1. Xác nhận &amp; Thanh toán Ship COD</button>
+              <button id="btn-pay-qr" class="pay-btn active" onclick="selectPaymentDemo('qr')">2. Xác nhận &amp; Chuyển khoản VietQR</button>
+            </div>
+            <div id="pay-preview-box" style="background:#f0f6ff;border:1px solid #b6d8ff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:14px">
+              <div id="pay-qr-visual" style="width:86px;height:86px;background:#ffffff;border:1px solid #d0d7de;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <svg viewBox="0 0 36 36" width="74" height="74">
+                  <rect width="36" height="36" fill="#fff"/>
+                  <rect x="2" y="2" width="10" height="10" fill="#162423"/><rect x="4" y="4" width="6" height="6" fill="#fff"/><rect x="5" y="5" width="4" height="4" fill="#162423"/>
+                  <rect x="24" y="2" width="10" height="10" fill="#162423"/><rect x="26" y="4" width="6" height="6" fill="#fff"/><rect x="27" y="5" width="4" height="4" fill="#162423"/>
+                  <rect x="2" y="24" width="10" height="10" fill="#162423"/><rect x="4" y="26" width="6" height="6" fill="#fff"/><rect x="5" y="27" width="4" height="4" fill="#162423"/>
+                  <rect x="14" y="4" width="3" height="3" fill="#162423"/><rect x="19" y="6" width="3" height="3" fill="#162423"/><rect x="14" y="10" width="5" height="3" fill="#162423"/>
+                  <rect x="4" y="14" width="4" height="3" fill="#162423"/><rect x="10" y="15" width="4" height="4" fill="#16687a"/><rect x="16" y="14" width="6" height="6" fill="#162423"/>
+                  <rect x="24" y="14" width="4" height="3" fill="#162423"/><rect x="30" y="16" width="4" height="4" fill="#162423"/><rect x="14" y="22" width="4" height="4" fill="#162423"/>
+                  <rect x="20" y="22" width="5" height="3" fill="#162423"/><rect x="27" y="23" width="5" height="5" fill="#162423"/><rect x="15" y="29" width="6" height="4" fill="#162423"/>
+                  <rect x="24" y="30" width="4" height="4" fill="#162423"/><rect x="30" y="30" width="4" height="4" fill="#162423"/>
+                </svg>
+              </div>
+              <div id="pay-preview-text" style="font-size:13px;line-height:1.42;color:#162423">
+                <b style="color:#0066cc;display:block;margin-bottom:2px">Hiển thị khi bấm Chuyển khoản VietQR:</b>
+                Techcombank • <b>8866992001</b> • NGUYỄN QUANG HUY<br />
+                Số tiền: <b>930.000đ</b> • Nội dung: <span class="mono" style="font-weight:700">MLDS1130A1</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-card dark anim-stagger">
+            <div class="eyebrow light">BƯỚC 3 • ĐỌC EMAIL TỰ ĐỘNG 24/7</div>
+            <div style="background:var(--bg-dark-2);border:1px solid #355451;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px">
+              <div style="font-size:17px;font-weight:700;color:var(--gold-light)">Chạy ngầm trên Google Cloud</div>
+              <p style="font-size:14.5px;line-height:1.45;color:#c5d2ce">Chỉ cần cấp quyền Gmail 1 lần duy nhất — <b>không cần mở máy tính hay mở Gmail</b>, script tự quét 1 phút/lần.</p>
+            </div>
+            <h3 style="color:#f6f2e9">Tự khớp chuyển khoản trong 1–3 phút</h3>
+            <p style="font-size:15px;line-height:1.5;color:#c5d2ce">Đọc email biến động số dư, đối chiếu đúng mã <span class="mono" style="color:var(--gold-light)">MLDS1130A1</span> và số tiền để đổi trạng thái <b>Đã thanh toán</b>.</p>
+            <div style="margin-top:auto;background:#203432;border:1px solid var(--gold-light);border-radius:10px;padding:12px 14px;font-size:14px;color:#f6f2e9">
+              ✓ Không nhầm lẫn khi nhiều khách chuyển cùng số tiền
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 5: KIOTVIET API + ZALO VNG ==================== -->
+      <section class="slide">
+        <div class="slide-header anim-up">
+          <div class="slide-header-left">
+            <div class="eyebrow teal">04 • LÕI DỮ LIỆU KIOTVIET API &amp; NHÓM NHÂN VIÊN ZALO (VNG)</div>
+            <h2>Đồng bộ 2 chiều với KiotViet &amp; bắn file PDF 10×3cm vào Nhóm nhận đơn</h2>
+          </div>
+          <div class="slide-badge">OAuth 2.0 • Zalo Bot API sendFile</div>
+        </div>
+
+        <div class="kv-zalo-grid">
+          <div style="display:flex;flex-direction:column;gap:14px" class="anim-stagger">
+            <table class="kv-table">
+              <thead>
+                <tr><th style="width:24%">API KiotViet</th><th style="width:18%">Chiều</th><th style="width:58%">Nghiệp vụ tự động hóa</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>1. Hàng hóa</b></td><td><span class="dir-tag dir-in">Đọc về</span></td><td>Đồng bộ tồn kho 12 mẫu (Đồng / Mạ Vàng / Đế gỗ) lên Trang Nhân Viên.</td></tr>
+                <tr><td><b>2. Khách hàng</b></td><td><span class="dir-tag dir-out">Đẩy lên</span></td><td>Tự tìm hoặc tạo hồ sơ khách lẻ &amp; doanh nghiệp theo SĐT khi chốt đơn.</td></tr>
+                <tr><td><b>3. Đặt hàng</b></td><td><span class="dir-tag dir-out">Đẩy lên</span></td><td>Tạo phiếu Đặt hàng đúng SKU &amp; số lượng ngay khi chọn COD hoặc nhận cọc.</td></tr>
+                <tr><td><b>4. Sổ quỹ</b></td><td><span class="dir-tag dir-out">Đẩy lên</span></td><td>Ghi nhận tiền đã chuyển khoản/cọc từ VietQR, tự tính phần thu COD.</td></tr>
+                <tr><td><b>5. Webhook</b></td><td><span class="dir-tag dir-in">Bắn ngược</span></td><td>Kho đổi trạng thái Đang khắc → Đang giao → Bot Messenger báo khách (hỗ trợ quá 24h qua <span class="mono" style="font-size:12.5px">POST_PURCHASE_UPDATE</span>).</td></tr>
+              </tbody>
+            </table>
+            <div style="background:var(--bg-dark);color:#f6f2e9;border-radius:14px;padding:14px 20px;display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:14.5px"><b>Bảo mật OAuth 2.0:</b> Client ID &amp; Secret lưu tại Backend Proxy</span>
+              <span style="font-size:14.5px;font-weight:700;color:var(--gold-light)">0đ phí gọi API</span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px" class="anim-stagger">
+            <div class="zalo-pills">
+              <div class="zalo-pill"><strong>Chính thống VNG</strong><span>BOT_TOKEN an toàn, không khóa nick.</span></div>
+              <div class="zalo-pill"><strong>sendMessage</strong><span>Gửi thông tin đơn + mã KiotViet.</span></div>
+              <div class="zalo-pill"><strong>sendFile PDF</strong><span>Gửi thẳng file PDF 10×3cm (≤ 50MB).</span></div>
+            </div>
+
+            <div class="zalo-window">
+              <div class="zalo-topbar">
+                <div>
+                  <div style="font-size:15px;font-weight:800;color:#0f172a">Nhóm: Nhân Viên Nhận Đơn MLĐS</div>
+                  <div style="font-size:12px;color:#64748b">5 thành viên • Zalo Bot (VNG) đang kết nối</div>
+                </div>
+                <span class="zalo-badge">Bot MLĐS</span>
+              </div>
+
+              <div class="zalo-stream">
+                <div class="zalo-bubble">
+                  <div style="font-weight:800;color:#0068ff;margin-bottom:4px">🔔 ĐƠN MỚI ĐÃ XÁC NHẬN • #MLDS1130A1</div>
+                  • Mã KiotViet: <b>DH000125</b> (Đã giữ tồn kho)<br />
+                  • Khách: <b>Nguyễn Quang Huy</b> — 0793381666 (38 Phố Huế, HN)<br />
+                  • Sản phẩm: <b>02 × Mặt Trời (Mạ Vàng 24K)</b> + Đế khắc 10×3cm<br />
+                  • Thanh toán: <b style="color:#15803d">Đã chuyển khoản 930.000đ</b> (Khớp Email)
+                </div>
+
+                <div class="zalo-file-card">
+                  <div class="pdf-icon">PDF</div>
+                  <div style="flex:1;min-width:0">
+                    <div class="mono" style="font-size:13.5px;font-weight:700;color:#0f172a">MLDS1130A1_BanIn_10x3cm.pdf</div>
+                    <div style="font-size:12px;color:#64748b">124 KB • File vector chuẩn in khắc laser (kèm link tải)</div>
+                  </div>
+                  <div style="background:#e0f2fe;color:#0369a1;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:8px;white-space:nowrap">Mở / Tải file</div>
+                </div>
+
+                <div class="zalo-preview-strip">
+                  <img src="assets/sample-10x3cm.png" alt="Preview file PDF 10x3cm" />
+                  <div style="font-size:12.5px;line-height:1.4;color:#475569">
+                    <b style="color:#0f172a;display:block">Nội dung bên trong file PDF:</b>
+                    Đúng khung 10×3cm căn giữa để nhân viên chuyển xưởng khắc ngay, không cần thiết kế lại.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 6: B2B STAFF + ROADMAP ==================== -->
+      <section class="slide">
+        <div class="slide-header anim-up">
+          <div class="slide-header-left">
+            <div class="eyebrow">05 • TRANG NHÂN VIÊN B2B &amp; LỘ TRÌNH TRIỂN KHAI</div>
+            <h2>Báo giá số lượng lớn tức thì &amp; Lộ trình chạy gọn trong 2 chặng</h2>
+          </div>
+          <img src="assets/illust-chim-lac.png" alt="Họa tiết Chim Lạc" style="height:56px;object-fit:contain" />
+        </div>
+
+        <div class="b2b-top">
+          <div class="b2b-sku-card anim-stagger">
+            <img src="assets/mat-troi-vang-24k.jpg" alt="Mặt Trời 24K" />
+            <div class="b2b-sku-info">
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--gold)">MLDS-01 • MẠ VÀNG 24K</div>
+                <h3 style="margin-top:3px">Mặt Trời — 450.000đ</h3>
+                <p style="font-size:13.5px;color:var(--muted);margin-top:4px">Xem tồn kho KiotViet &amp; áp giá bậc thang sỉ 50–500 bộ.</p>
+              </div>
+              <span class="stock-pill">Tồn KiotViet: 48 bộ</span>
+            </div>
+          </div>
+
+          <div class="b2b-sku-card anim-stagger">
+            <img src="assets/com-moi-dong.jpg" alt="Cơm Mới Đồng" />
+            <div class="b2b-sku-info">
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--teal)">MLDS-02 • ĐỒNG CAO CẤP</div>
+                <h3 style="margin-top:3px">Cơm Mới — 290.000đ</h3>
+                <p style="font-size:13.5px;color:var(--muted);margin-top:4px">Tự tính chiết khấu, VAT &amp; xuất Báo giá PDF A4 trong 1 phút.</p>
+              </div>
+              <span class="stock-pill">Tồn KiotViet: 65 bộ</span>
+            </div>
+          </div>
+
+          <div class="b2b-sku-card anim-stagger">
+            <img src="assets/base-sample-1.jpg" alt="Đế gỗ khắc" />
+            <div class="b2b-sku-info">
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--gold)">CUSTOM ĐOÀN • 10×3CM</div>
+                <h3 style="margin-top:3px">Đế gỗ khắc logo</h3>
+                <p style="font-size:13.5px;color:var(--muted);margin-top:4px">Đính kèm mẫu khắc + mã VietQR cọc 50% ngay trên báo giá.</p>
+              </div>
+              <span class="stock-pill gold">Tính 1 lần phí khuôn</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="roadmap-bottom">
+          <div class="phase-card phase-1 anim-stagger">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="eyebrow light">CHẶNG 1 • VẬN HÀNH NGAY</span>
+              <span style="font-size:13.5px;color:#b4c2be">Chưa cần chờ API KiotViet</span>
+            </div>
+            <h3 style="font-size:24px;color:#f6f2e9">Chạy trọn vẹn luồng chat, custom &amp; báo đơn</h3>
+            <ul class="phase-list">
+              <li><span class="phase-check">01.</span><span>Bổ sung chế độ Popup <span class="mono" style="color:var(--gold-light)">?mode=messenger</span> &amp; Trang Nhân Viên (duyệt đơn + báo giá B2B).</span></li>
+              <li><span class="phase-check">02.</span><span>Kết nối Bot Messenger Fanpage gửi 12 mẫu &amp; phiếu xác nhận COD / VietQR.</span></li>
+              <li><span class="phase-check">03.</span><span>Bật Google Apps Script đọc Email 24/7 &amp; Zalo Bot VNG gửi PDF vào nhóm nhân viên nhận đơn.</span></li>
+            </ul>
+          </div>
+
+          <div class="phase-card phase-2 anim-stagger">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="eyebrow">CHẶNG 2 • CẮM LÕI KIOTVIET</span>
+              <span style="font-size:13.5px;font-weight:600;color:var(--teal)">Khi có Client ID &amp; Secret</span>
+            </div>
+            <h3 style="font-size:24px;color:var(--ink)">Tự động hóa tồn kho, sổ quỹ &amp; theo dõi sau mua</h3>
+            <ul class="phase-list">
+              <li><span class="phase-check">01.</span><span>Điền <b>Client ID</b>, <b>Client Secret</b> &amp; <b>Retailer</b> vào ổ cắm API dựng sẵn ở Backend.</span></li>
+              <li><span class="phase-check">02.</span><span>Đồng bộ tồn kho 12 lát cắt theo SKU thực tế lên Trang Nhân Viên báo giá sỉ.</span></li>
+              <li><span class="phase-check">03.</span><span>Tự tạo phiếu Đặt hàng + Sổ quỹ KiotViet &amp; bật Webhook báo tiến độ giao hàng về Fanpage.</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom HUD -->
+      <div id="hud" class="is-dark">
+        <div id="hud-left">Khoi Minh Gifts • Bộ sưu tập Một Lát Đông Sơn</div>
+        <div id="hud-controls">
+          <div class="dots" id="dots"></div>
+          <button class="nav-btn" onclick="prevSlide()">← Trước</button>
+          <div id="slide-counter">01 / 06</div>
+          <button class="nav-btn" onclick="nextSlide()">Tiếp →</button>
+          <button class="nav-btn" onclick="toggleFullscreen()" title="Toàn màn hình (F)">⛶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const hud = document.getElementById('hud');
+    const counter = document.getElementById('slide-counter');
+    const dotsWrap = document.getElementById('dots');
+    const progressBar = document.getElementById('progress-bar');
+    const stage = document.getElementById('stage');
+
+    let currentIndex = 0;
+    let isAnimating = false;
+    let reduceMotion = false;
+    let popupOpen = false;
+    let wvTab = 'text';
+    let woodBaseMode = 'khac';
+    let showTopLine = false;
+    let showBottomLine = false;
+    let logoBgRemoved = true;
+    let activeTimeline = null;
+
+    const FONT_OPTIONS = [
+      { id: 'playfair', label: 'F01 • Playfair (Cổ điển)', css: "font-family:'Playfair Display',Georgia,serif;font-weight:600;" },
+      { id: 'cormorant', label: 'F02 • Cormorant (In nghiêng)', css: "font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;" },
+      { id: 'lora', label: 'F03 • Lora (Văn chương)', css: "font-family:'Lora',Georgia,serif;" },
+      { id: 'merriweather', label: 'F04 • Merriweather (Trang trọng)', css: "font-family:'Merriweather',Georgia,serif;" },
+      { id: 'dancing', label: 'F05 • Dancing Script (Thư họa)', css: "font-family:'Dancing Script',cursive;font-weight:700;" },
+      { id: 'pacifico', label: 'F06 • Pacifico (Nét cọ mềm)', css: "font-family:'Pacifico',cursive;" },
+      { id: 'patrick', label: 'F07 • Patrick Hand (Viết tay)', css: "font-family:'Patrick Hand',cursive;" },
+      { id: 'vietnam', label: 'F08 • Be Vietnam (Hiện đại)', css: "font-family:'Be Vietnam Pro',sans-serif;font-weight:600;" },
+      { id: 'montserrat', label: 'F09 • Montserrat (IN HOA)', css: "font-family:'Montserrat',sans-serif;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;" },
+      { id: 'mono', label: 'F10 • JetBrains Mono (Kỹ thuật)', css: "font-family:'JetBrains Mono',monospace;font-weight:600;" }
+    ];
+
+    function populateFontSelects() {
+      const defaults = { 'wv-fn-top': 'lora', 'wv-fn-mid': 'playfair', 'wv-fn-bot': 'cormorant' };
+      Object.entries(defaults).forEach(([id, defVal]) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        sel.innerHTML = FONT_OPTIONS.map((f) => `<option value="${f.id}" ${f.id === defVal ? 'selected' : ''}>${f.label}</option>`).join('');
+      });
+    }
+    populateFontSelects();
+
+    function resizeStage() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const scale = Math.min(vw / 1600, vh / 900);
+      stage.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', resizeStage);
+    resizeStage();
+
+    slides.forEach((_, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'dot' + (i === 0 ? ' active' : '');
+      btn.title = `Slide ${i + 1}`;
+      btn.onclick = () => goToSlide(i);
+      dotsWrap.appendChild(btn);
+    });
+    const dots = Array.from(dotsWrap.querySelectorAll('.dot'));
+
+    function updateChrome(idx) {
+      const isDark = slides[idx].dataset.dark === 'true';
+      hud.classList.toggle('is-dark', isDark);
+      counter.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+
+      if (window.gsap) {
+        gsap.to(progressBar, {
+          scaleX: (idx + 1) / slides.length,
+          duration: reduceMotion ? 0 : 0.45,
+          ease: 'power2.out'
+        });
+      } else {
+        progressBar.style.transform = `scaleX(${(idx + 1) / slides.length})`;
+      }
+    }
+
+    function animateSlideEntrance(slideEl, direction) {
+      if (!window.gsap || reduceMotion) {
+        gsap.set(slideEl, { autoAlpha: 1, x: 0 });
+        isAnimating = false;
+        return;
+      }
+      if (activeTimeline) activeTimeline.kill();
+
+      const ups = slideEl.querySelectorAll('.anim-up');
+      const staggers = slideEl.querySelectorAll('.anim-stagger');
+      const scales = slideEl.querySelectorAll('.anim-scale');
+
+      const tl = gsap.timeline({
+        defaults: { duration: 0.5, ease: 'power3.out' },
+        onComplete: () => { isAnimating = false; }
+      });
+
+      tl.fromTo(slideEl, { autoAlpha: 0, x: direction * 52 }, { autoAlpha: 1, x: 0, duration: 0.42 }, 0);
+      if (ups.length) tl.fromTo(ups, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, stagger: 0.06, clearProps: 'transform' }, '<0.06');
+      if (staggers.length) tl.fromTo(staggers, { autoAlpha: 0, y: 22, scale: 0.98 }, { autoAlpha: 1, y: 0, scale: 1, stagger: 0.06, clearProps: 'transform' }, '<0.08');
+      if (scales.length) tl.fromTo(scales, { autoAlpha: 0, scale: 0.95 }, { autoAlpha: 1, scale: 1, duration: 0.58, clearProps: 'transform' }, '<0.06');
+
+      activeTimeline = tl;
+    }
+
+    function goToSlide(nextIdx) {
+      if (nextIdx === currentIndex || nextIdx < 0 || nextIdx >= slides.length || isAnimating) return;
+      if (popupOpen) toggleDemoPopup(false);
+
+      const prevSlideEl = slides[currentIndex];
+      const nextSlideEl = slides[nextIdx];
+      const direction = nextIdx > currentIndex ? 1 : -1;
+
+      currentIndex = nextIdx;
+      updateChrome(currentIndex);
+
+      if (!window.gsap || reduceMotion) {
+        prevSlideEl.style.visibility = 'hidden';
+        prevSlideEl.style.opacity = '0';
+        nextSlideEl.style.visibility = 'visible';
+        nextSlideEl.style.opacity = '1';
+        return;
+      }
+
+      isAnimating = true;
+      gsap.to(prevSlideEl, {
+        autoAlpha: 0,
+        x: direction * -44,
+        duration: 0.28,
+        ease: 'power2.in',
+        onComplete: () => gsap.set(prevSlideEl, { x: 0 })
+      });
+
+      animateSlideEntrance(nextSlideEl, direction);
+    }
+
+    function nextSlide() { goToSlide(currentIndex + 1); }
+    function prevSlide() { goToSlide(currentIndex - 1); }
+
+    /* Interactive Messenger & Popup Webview in Slide 3 */
+    function openPopupFor(title) {
+      document.getElementById('wv-product-title').textContent = title;
+      toggleDemoPopup(true);
+    }
+
+    function toggleDemoPopup(forceState) {
+      const next = typeof forceState === 'boolean' ? forceState : !popupOpen;
+      popupOpen = next;
+      const backdrop = document.getElementById('demo-webview-backdrop');
+      const sheet = document.getElementById('demo-webview-sheet');
+
+      if (!window.gsap || reduceMotion) {
+        backdrop.style.visibility = popupOpen ? 'visible' : 'hidden';
+        backdrop.style.opacity = popupOpen ? '1' : '0';
+        gsap.set(sheet, { yPercent: popupOpen ? 0 : 105 });
+        return;
+      }
+
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      if (popupOpen) {
+        tl.to(backdrop, { autoAlpha: 1, duration: 0.22 }, 0)
+          .to(sheet, { yPercent: 0, duration: 0.38 }, '<0.04');
+      } else {
+        tl.to(sheet, { yPercent: 105, duration: 0.28, ease: 'power2.in' }, 0)
+          .to(backdrop, { autoAlpha: 0, duration: 0.2 }, '<0.06');
+      }
+    }
+
+    function switchWvTab(tab) {
+      wvTab = tab;
+      document.getElementById('wv-tab-text').classList.toggle('active', tab === 'text');
+      document.getElementById('wv-tab-logo').classList.toggle('active', tab === 'logo');
+      document.getElementById('wv-form-text').style.display = tab === 'text' ? 'flex' : 'none';
+      document.getElementById('wv-form-logo').style.display = tab === 'logo' ? 'block' : 'none';
+      renderLiveWood();
+    }
+
+    function focusCenterInput() {
+      if (wvTab !== 'text') switchWvTab('text');
+      document.getElementById('wv-in-mid')?.focus();
+    }
+
+    function toggleExtraLine(which, show) {
+      if (which === 'top') {
+        showTopLine = show;
+        document.getElementById('row-top').style.display = show ? 'flex' : 'none';
+        document.getElementById('btn-add-top').disabled = show;
+        if (!show) document.getElementById('wv-in-top').value = '';
+        else document.getElementById('wv-in-top').focus();
+      } else {
+        showBottomLine = show;
+        document.getElementById('row-bot').style.display = show ? 'flex' : 'none';
+        document.getElementById('btn-add-bottom').disabled = show;
+        if (!show) document.getElementById('wv-in-bot').value = '';
+        else document.getElementById('wv-in-bot').focus();
+      }
+      renderLiveWood();
+    }
+
+    function toggleLogoBgRemove() {
+      logoBgRemoved = !logoBgRemoved;
+      const btn = document.getElementById('btn-bg-remove');
+      btn.textContent = logoBgRemoved ? '✨ Bật tự động xóa nền (Đang BẬT)' : '✨ Tự động xóa nền (Đang TẮT)';
+      btn.style.background = logoBgRemoved ? '#16687a' : '#65676b';
+      renderLiveWood();
+    }
+
+    function fontCssById(fontId, totalLines, isMid) {
+      const found = FONT_OPTIONS.find((f) => f.id === fontId) || FONT_OPTIONS[0];
+      const size = totalLines === 1 ? 26 : totalLines === 2 ? 20 : (isMid ? 20 : 16);
+      return `${found.css}font-size:${size}px;color:#111111;line-height:1.25;`;
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getActiveTextLines() {
+      const items = [];
+      if (showTopLine) items.push({ text: document.getElementById('wv-in-top').value.trim(), font: document.getElementById('wv-fn-top').value, isMid: false });
+      items.push({ text: document.getElementById('wv-in-mid').value.trim(), font: document.getElementById('wv-fn-mid').value, isMid: true });
+      if (showBottomLine) items.push({ text: document.getElementById('wv-in-bot').value.trim(), font: document.getElementById('wv-fn-bot').value, isMid: false });
+      return items.filter((x) => x.text.length > 0);
+    }
+
+    function switchWoodBase(mode) {
+      woodBaseMode = mode;
+      document.getElementById('wv-base-khac').classList.toggle('active', mode === 'khac');
+      document.getElementById('wv-base-tron').classList.toggle('active', mode === 'tron');
+      document.getElementById('wv-engrave-section').style.display = mode === 'khac' ? 'flex' : 'none';
+      document.getElementById('wv-plain-note').style.display = mode === 'tron' ? 'block' : 'none';
+      document.getElementById('wv-submit-btn').textContent = mode === 'tron'
+        ? 'Xác nhận Đế gỗ trơn (+0đ) → Gửi vào chat Fanpage'
+        : 'Xác nhận mẫu khắc (+30k) → Gửi vào chat Fanpage';
+      renderLiveWood();
+    }
+
+    function renderLiveWood() {
+      const box = document.getElementById('live-wood-preview');
+      const countEl = document.getElementById('live-char-count');
+      if (woodBaseMode === 'tron') {
+        box.innerHTML = '<div style="font-size:16px;font-weight:600;color:#6f685a">Đế gỗ trơn tự nhiên (Không khắc)</div>';
+        countEl.textContent = '+0đ';
+        return;
+      }
+      if (wvTab === 'logo') {
+        const bgStyle = logoBgRemoved ? 'background:transparent;' : 'background:#e5e7eb;padding:8px;border-radius:6px;';
+        box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;${bgStyle}"><img src="assets/logo-stacked.png" alt="Logo" style="width:62px;height:62px;object-fit:contain" /></div>`;
+        countEl.textContent = logoBgRemoved ? 'Logo • Đã tách nền' : 'Logo • Còn nền gốc';
+        return;
+      }
+      const active = getActiveTextLines();
+      const totalChars = active.reduce((acc, item) => acc + item.text.length, 0);
+      countEl.textContent = `${totalChars}/90`;
+      box.innerHTML = active.length
+        ? active.map((item) => `<div style="${fontCssById(item.font, active.length, item.isMid)}">${escapeHtml(item.text)}</div>`).join('')
+        : '<div style="font-size:16px;color:#999">Bấm vào để nhập chữ...</div>';
+    }
+
+    function appendChatNode(html) {
+      const wrap = document.getElementById('live-chat-dynamic');
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      const el = div.firstElementChild;
+      wrap.appendChild(el);
+      const stream = document.getElementById('live-chat-stream');
+      stream.scrollTop = stream.scrollHeight;
+      if (window.gsap && !reduceMotion) {
+        gsap.fromTo(el, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'power2.out' });
+      }
+    }
+
+    const DEMO_PRODUCTS = {
+      'mat-troi': {
+        title: '01. Mặt Trời (MLDS-01)',
+        popupTitle: '01. Mặt Trời — Mạ Vàng 24K (450.000đ)',
+        img: 'assets/mat-troi-vang-24k.jpg',
+        meaning: 'Lấy cảm hứng từ ngôi sao nhiều cánh nơi tâm trống đồng Đông Sơn — nguồn sáng khởi nguyên và năng lượng lan tỏa.'
+      },
+      'thuan-phat': {
+        title: '10. Thuận Phát (MLDS-10)',
+        popupTitle: '10. Thuận Phát — Mạ Vàng 24K (450.000đ)',
+        img: 'assets/thuan-phat-vang-24k.jpg',
+        meaning: 'Mang thông điệp công việc thuận buồm xuôi gió, hợp tác hanh thông và sự nghiệp phát đạt.'
+      },
+      'com-moi': {
+        title: '02. Cơm Mới (MLDS-02)',
+        popupTitle: '02. Cơm Mới — Đồng Cao Cấp (290.000đ)',
+        img: 'assets/com-moi-dong.jpg',
+        meaning: 'Gợi nhắc sự đủ đầy, mùa màng bội thu và lòng tri ân cội nguồn văn hóa Việt.'
+      }
+    };
+
+    function sendMeaningInChat(prodKey) {
+      const p = DEMO_PRODUCTS[prodKey] || DEMO_PRODUCTS['mat-troi'];
+      appendChatNode(`<div class="bubble-user">Cho mình xem ý nghĩa &amp; thông tin mẫu ${p.title} nhé</div>`);
+      setTimeout(() => {
+        appendChatNode(`
+          <div style="align-self:flex-start;width:390px;background:#f0f2f5;border:1px solid #e4e6eb;border-radius:16px;overflow:hidden">
+            <img src="${p.img}" alt="${p.title}" style="width:100%;height:170px;object-fit:cover;display:block" />
+            <div style="padding:12px 14px;font-size:13.5px;line-height:1.45;color:#050505">
+              <div style="font-size:15.5px;font-weight:800;margin-bottom:4px">${p.title}</div>
+              • <b>Kích thước:</b> Bookmark 12 × 3 cm · Đế gỗ 10 × 3 cm<br />
+              • <b>Phiên bản:</b> Đồng 290.000đ | Mạ Vàng 24K 450.000đ<br />
+              • <b>Ý nghĩa:</b> ${p.meaning}
+            </div>
+            <button onclick="openPopupFor('${p.popupTitle}')" style="width:100%;border:none;border-top:1px solid #e4e6eb;background:#fff;color:#0084ff;font-family:inherit;font-size:13.5px;font-weight:700;padding:10px;cursor:pointer">
+              Tự khắc &amp; Đặt mẫu này
+            </button>
+          </div>
+        `);
+      }, 180);
+    }
+
+    function confirmLiveEngraving() {
+      const previewHtml = document.getElementById('live-wood-preview').innerHTML;
+      const isPlain = woodBaseMode === 'tron';
+      const summary = isPlain
+        ? 'Đế gỗ trơn tự nhiên (+0đ)'
+        : wvTab === 'logo'
+          ? 'Logo doanh nghiệp (10×3cm • Đã tách nền)'
+          : getActiveTextLines().map((x) => x.text).join(' / ') || 'Xin chào';
+
+      toggleDemoPopup(false);
+      if (isPlain) {
+        appendChatNode(`<div class="bubble-user">Mình chọn ${escapeHtml(document.getElementById('wv-product-title').textContent)} — Đế gỗ trơn (+0đ) nhé!</div>`);
+      } else {
+        appendChatNode(`
+          <div style="align-self:flex-end;width:360px;background:#f0f2f5;border:1px solid #e4e6eb;border-radius:14px;overflow:hidden">
+            <div style="padding:12px 16px;background:#faf8f2;text-align:center">
+              <div style="background:#ffffff;border:1.5px solid #1c201f;padding:10px 12px;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">${previewHtml}</div>
+            </div>
+            <div style="padding:8px 12px;font-size:13px;color:#050505"><b>Mẫu khắc 10×3cm đã lưu</b><br><span style="color:#65676b">${escapeHtml(summary)}</span></div>
+          </div>
+        `);
+      }
+      setTimeout(() => {
+        appendChatNode(`
+          <div style="align-self:flex-start;width:380px;background:#f0f2f5;border:1px solid #e4e6eb;border-radius:16px;overflow:hidden">
+            <div style="padding:10px 14px;font-size:14px;color:#050505;line-height:1.4">
+              ✅ Em đã lưu lựa chọn (${isPlain ? 'Đế gỗ trơn' : 'Đế khắc 10×3cm'})! Anh/chị muốn <b>chọn thêm mẫu nữa</b> hay <b>nhập thông tin nhận hàng</b> để lên đơn luôn ạ?
+            </div>
+            <button onclick="openPopupFor('Chọn thêm mẫu thứ 2 — Một Lát Đông Sơn')" style="width:100%;border:none;border-top:1px solid #e4e6eb;background:#fff;color:#0084ff;font-family:inherit;font-size:13.5px;font-weight:700;padding:9px;cursor:pointer">
+              + Chọn thêm mẫu nữa
+            </button>
+            <button onclick="askCustomerInfoStep()" style="width:100%;border:none;border-top:1px solid #e4e6eb;background:#fff;color:#0084ff;font-family:inherit;font-size:13.5px;font-weight:700;padding:9px;cursor:pointer">
+              📝 Nhập thông tin nhận hàng
+            </button>
+          </div>
+        `);
+      }, 260);
+    }
+
+    function askCustomerInfoStep() {
+      appendChatNode(`<div class="bubble-bot">Dạ anh/chị cho em xin <b>Họ tên, SĐT &amp; Địa chỉ nhận hàng</b> nhé ạ!</div>`);
+      setTimeout(() => {
+        appendChatNode(`<div class="bubble-user">Nguyễn Quang Huy - 0793381666 - 38 Phố Huế, Hà Nội</div>`);
+        setTimeout(() => {
+          appendChatNode(`<div class="bubble-bot">✅ Đã ghi nhận đầy đủ! Nhân viên sẽ duyệt mẫu và gửi ngay <b>Phiếu xác nhận đơn (Ship COD / VietQR)</b> cho anh/chị nhé.</div>`);
+        }, 280);
+      }, 240);
+    }
+
+    function selectPaymentDemo(mode) {
+      const btnCod = document.getElementById('btn-pay-cod');
+      const btnQr = document.getElementById('btn-pay-qr');
+      const qrVisual = document.getElementById('pay-qr-visual');
+      const txt = document.getElementById('pay-preview-text');
+      const box = document.getElementById('pay-preview-box');
+
+      btnCod.classList.toggle('active', mode === 'cod');
+      btnQr.classList.toggle('active', mode === 'qr');
+
+      if (mode === 'cod') {
+        box.style.background = '#f3faf5';
+        box.style.borderColor = '#a7dfc0';
+        qrVisual.style.display = 'none';
+        txt.innerHTML = `<b style="color:#15803d;display:block;margin-bottom:2px">Hiển thị khi bấm Ship COD:</b>✅ Đã chốt đơn <b>#MLDS1130A1</b> (Thu hộ COD <b>930.000đ</b> khi nhận hàng). Hệ thống tự đẩy phiếu Đặt hàng lên KiotViet &amp; gửi PDF vào nhóm Zalo.`;
+      } else {
+        box.style.background = '#f0f6ff';
+        box.style.borderColor = '#b6d8ff';
+        qrVisual.style.display = 'flex';
+        txt.innerHTML = `<b style="color:#0066cc;display:block;margin-bottom:2px">Hiển thị khi bấm Chuyển khoản VietQR:</b>Techcombank • <b>8866992001</b> • NGUYỄN QUANG HUY<br />Số tiền: <b>930.000đ</b> • Nội dung: <span class="mono" style="font-weight:700">MLDS1130A1</span>`;
+      }
+    }
+
+    function resetDemoChat() {
+      document.getElementById('live-chat-dynamic').innerHTML = '';
+      if (popupOpen) toggleDemoPopup(false);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
+        if (e.key === 'Escape' && popupOpen) toggleDemoPopup(false);
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+      } else if (e.key === 'Escape' && popupOpen) {
+        toggleDemoPopup(false);
+      }
+    });
+
+    if (window.gsap) {
+      const mm = gsap.matchMedia();
+      mm.add({ reduceMotion: '(prefers-reduced-motion: reduce)' }, (ctx) => {
+        reduceMotion = ctx.conditions.reduceMotion;
+      });
+      gsap.set('#demo-webview-sheet', { yPercent: 105 });
+      renderLiveWood();
+      updateChrome(0);
+      animateSlideEntrance(slides[0], 1);
+    } else {
+      slides[0].style.visibility = 'visible';
+      slides[0].style.opacity = '1';
+      renderLiveWood();
+      updateChrome(0);
+    }
+  </script>
+</body>
+</html>
