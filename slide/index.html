@@ -560,17 +560,22 @@
     }
     .rt-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
     .rt-btn:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-1px); }
+    .rt-btn.active-tool {
+      background: #dfb25b;
+      border-color: #dfb25b;
+      color: #162423;
+      font-weight: 700;
+    }
     .rt-btn.confirm {
-      background: linear-gradient(135deg, #e2b862 0%, #b78222 100%);
+      background: #dfb25b;
       border-color: #dfb25b;
       color: #162423;
       font-weight: 700;
       padding: 0 15px;
-      box-shadow: 0 4px 14px rgba(223, 178, 91, 0.3);
     }
     .rt-btn.confirm:hover {
-      background: linear-gradient(135deg, #ecc572 0%, #c68f29 100%);
-      box-shadow: 0 6px 18px rgba(223, 178, 91, 0.42);
+      background: #e8c170;
+      border-color: #e8c170;
     }
     .rt-btn.share {
       background: rgba(22, 104, 122, 0.42);
@@ -637,7 +642,7 @@
     }
     .cd-head {
       padding: 15px 18px;
-      background: linear-gradient(135deg, #162423 0%, #1f3331 100%);
+      background: #162423;
       color: #f6f2e9;
       display: flex;
       align-items: center;
@@ -761,7 +766,7 @@
     .cd-submit {
       border: none;
       border-radius: 10px;
-      background: linear-gradient(135deg, #162423 0%, #243c39 100%);
+      background: #162423;
       color: var(--gold-light);
       font-family: inherit;
       font-size: 13px;
@@ -796,7 +801,7 @@
     }
     .share-head {
       padding: 18px 22px;
-      background: linear-gradient(135deg, #162423 0%, #1f3331 100%);
+      background: #162423;
       color: #f6f2e9;
       display: flex;
       align-items: center;
@@ -884,8 +889,22 @@
       transition: transform 0.15s, opacity 0.15s;
     }
     .share-action-btn:hover { opacity: 0.92; transform: translateY(-1px); }
-    .share-action-btn.primary { background: var(--bg-dark); color: var(--gold-light); }
-    .share-action-btn.gold { background: linear-gradient(135deg, #e2b862 0%, #b78222 100%); color: #162423; }
+    .share-action-btn.primary { background: #162423; color: var(--gold-light); }
+    .share-action-btn.gold { background: #dfb25b; color: #162423; }
+
+    /* Slide Annotation Overlay (Highlight & Circle) */
+    .anno-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 40;
+      pointer-events: none;
+    }
+    body.is-drawing .anno-layer {
+      pointer-events: all;
+      cursor: crosshair;
+    }
   </style>
 </head>
 <body>
@@ -1423,6 +1442,18 @@
       <!-- Review / Edit / Comment / Share / Confirm Toolbar -->
       <div id="review-toolbar">
         <span id="rt-role-badge" class="rt-badge"><span class="rt-badge-dot"></span>Sửa Text &amp; Góp ý</span>
+        <button id="rt-tool-highlight" class="rt-btn" onclick="toggleDrawTool('highlight')" title="Kéo chuột để bôi màu lên slide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          Bôi màu
+        </button>
+        <button id="rt-tool-circle" class="rt-btn" onclick="toggleDrawTool('circle')" title="Kéo chuột để khoanh tròn lên slide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>
+          Khoanh tròn
+        </button>
+        <button id="rt-clear-anno" class="rt-btn" onclick="clearCurrentSlideAnnotations()" title="Xóa hết nét bôi màu &amp; khoanh tròn ở slide này">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/></svg>
+          Xóa nét
+        </button>
         <button class="rt-btn" onclick="toggleCommentDrawer()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           Comment <span id="rt-comment-count" class="rt-count">0</span>
@@ -1477,7 +1508,8 @@
             <div class="share-perm-box">
               <div style="font-size:12.5px;font-weight:700;color:var(--ink)">Phân quyền của người nhận link:</div>
               <div class="share-perm-pills">
-                <span class="perm-pill allow">✓ Bôi đen sửa chữ (Text)</span>
+                <span class="perm-pill allow">✓ Sửa chữ (Text)</span>
+                <span class="perm-pill allow">✓ Bôi màu &amp; Khoanh tròn</span>
                 <span class="perm-pill allow">✓ Thêm Comment</span>
                 <span class="perm-pill lock">🔒 Khóa Demo Bot &amp; Bố cục</span>
               </div>
@@ -2033,6 +2065,7 @@
         hudEditBtn.style.display = enabled ? 'none' : 'inline-flex';
       }
       if (!enabled) {
+        if (activeDrawTool) toggleDrawTool(null);
         toggleCommentDrawer(false);
         closeShareModal();
       }
@@ -2138,6 +2171,128 @@
       renderCommentsForCurrentSlide();
     }
 
+    /* ==================== ANNOTATION (HIGHLIGHT & CIRCLE) ==================== */
+    const STORAGE_KEY_ANNOS = 'mlds_slide_annos_v1';
+    let annotationsBySlide = {};
+    let activeDrawTool = null; // null | 'highlight' | 'circle'
+    let dragDrawState = null;
+
+    function saveAnnosToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_ANNOS, JSON.stringify(annotationsBySlide));
+      } catch (_) {}
+    }
+
+    function toggleDrawTool(tool) {
+      activeDrawTool = activeDrawTool === tool ? null : tool;
+      document.body.classList.toggle('is-drawing', Boolean(activeDrawTool));
+      document.getElementById('rt-tool-highlight')?.classList.toggle('active-tool', activeDrawTool === 'highlight');
+      document.getElementById('rt-tool-circle')?.classList.toggle('active-tool', activeDrawTool === 'circle');
+    }
+
+    function renderSlideAnnotations(slideIdx) {
+      const slideEl = slides[slideIdx];
+      if (!slideEl) return;
+      const svg = slideEl.querySelector('.anno-layer');
+      if (!svg) return;
+      const list = annotationsBySlide[String(slideIdx + 1)] || [];
+      svg.innerHTML = list.map((a) => {
+        if (a.type === 'highlight') {
+          return `<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="8" fill="rgba(250, 204, 21, 0.34)" stroke="rgba(202, 138, 4, 0.75)" stroke-width="2" />`;
+        }
+        const cx = a.x + a.w / 2;
+        const cy = a.y + a.h / 2;
+        const rx = Math.max(8, a.w / 2);
+        const ry = Math.max(8, a.h / 2);
+        return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(239, 68, 68, 0.08)" stroke="#ef4444" stroke-width="3.5" />`;
+      }).join('');
+    }
+
+    function clearCurrentSlideAnnotations() {
+      const key = String(currentIndex + 1);
+      if (!annotationsBySlide[key] || !annotationsBySlide[key].length) return;
+      annotationsBySlide[key] = [];
+      saveAnnosToStorage();
+      renderSlideAnnotations(currentIndex);
+    }
+
+    function toStageCoords(svg, clientX, clientY) {
+      const rect = svg.getBoundingClientRect();
+      return {
+        x: Math.round(((clientX - rect.left) / rect.width) * 1600),
+        y: Math.round(((clientY - rect.top) / rect.height) * 900)
+      };
+    }
+
+    function initAnnotationLayers() {
+      slides.forEach((slideEl, idx) => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'anno-layer');
+        svg.setAttribute('viewBox', '0 0 1600 900');
+        slideEl.appendChild(svg);
+
+        svg.addEventListener('mousedown', (e) => {
+          if (!activeDrawTool) return;
+          e.preventDefault();
+          const pt = toStageCoords(svg, e.clientX, e.clientY);
+          const preview = document.createElementNS('http://www.w3.org/2000/svg', activeDrawTool === 'highlight' ? 'rect' : 'ellipse');
+          if (activeDrawTool === 'highlight') {
+            preview.setAttribute('fill', 'rgba(250, 204, 21, 0.34)');
+            preview.setAttribute('stroke', 'rgba(202, 138, 4, 0.85)');
+            preview.setAttribute('stroke-width', '2');
+            preview.setAttribute('rx', '8');
+          } else {
+            preview.setAttribute('fill', 'rgba(239, 68, 68, 0.08)');
+            preview.setAttribute('stroke', '#ef4444');
+            preview.setAttribute('stroke-width', '3.5');
+          }
+          svg.appendChild(preview);
+          dragDrawState = { slideIdx: idx, svg, start: pt, preview, tool: activeDrawTool };
+        });
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragDrawState) return;
+        const { svg, start, preview, tool } = dragDrawState;
+        const cur = toStageCoords(svg, e.clientX, e.clientY);
+        const x = Math.min(start.x, cur.x);
+        const y = Math.min(start.y, cur.y);
+        const w = Math.abs(cur.x - start.x);
+        const h = Math.abs(cur.y - start.y);
+        if (tool === 'highlight') {
+          preview.setAttribute('x', x);
+          preview.setAttribute('y', y);
+          preview.setAttribute('width', w);
+          preview.setAttribute('height', h);
+        } else {
+          preview.setAttribute('cx', x + w / 2);
+          preview.setAttribute('cy', y + h / 2);
+          preview.setAttribute('rx', Math.max(4, w / 2));
+          preview.setAttribute('ry', Math.max(4, h / 2));
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!dragDrawState) return;
+        const { slideIdx, svg, start, preview, tool } = dragDrawState;
+        const cur = toStageCoords(svg, e.clientX, e.clientY);
+        const x = Math.min(start.x, cur.x);
+        const y = Math.min(start.y, cur.y);
+        const w = Math.abs(cur.x - start.x);
+        const h = Math.abs(cur.y - start.y);
+        dragDrawState = null;
+        if (w < 12 && h < 12) {
+          preview.remove();
+          return;
+        }
+        const key = String(slideIdx + 1);
+        if (!annotationsBySlide[key]) annotationsBySlide[key] = [];
+        annotationsBySlide[key].push({ type: tool, x, y, w, h });
+        saveAnnosToStorage();
+        renderSlideAnnotations(slideIdx);
+      });
+    }
+
     function buildShareUrl() {
       const base = (window.location.protocol === 'https:' || window.location.hostname !== '127.0.0.1')
         ? `${window.location.origin}${window.location.pathname}`
@@ -2145,7 +2300,8 @@
       const payload = {
         role: 'text',
         edits: collectCurrentEdits(),
-        comments: commentsBySlide
+        comments: commentsBySlide,
+        annos: annotationsBySlide
       };
       return `${base}#share=${encodeStateB64(payload)}`;
     }
@@ -2194,6 +2350,7 @@
           }
           if (decoded.edits) applyTextEdits(decoded.edits);
           if (decoded.comments) commentsBySlide = decoded.comments;
+          if (decoded.annos) annotationsBySlide = decoded.annos;
           return;
         } catch (_) {}
       }
@@ -2202,6 +2359,8 @@
         if (savedEdits) applyTextEdits(savedEdits);
         const savedComments = JSON.parse(localStorage.getItem(STORAGE_KEY_COMMENTS) || 'null');
         if (savedComments) commentsBySlide = savedComments;
+        const savedAnnos = JSON.parse(localStorage.getItem(STORAGE_KEY_ANNOS) || 'null');
+        if (savedAnnos) annotationsBySlide = savedAnnos;
         const savedAuthor = localStorage.getItem(STORAGE_KEY_AUTHOR);
         if (savedAuthor) document.getElementById('cd-author').value = savedAuthor;
       } catch (_) {}
@@ -2214,7 +2373,9 @@
     };
 
     initEditableTargets();
+    initAnnotationLayers();
     loadSavedReviewState();
+    slides.forEach((_, idx) => renderSlideAnnotations(idx));
     setEditMode(true);
 
     if (window.gsap) {
