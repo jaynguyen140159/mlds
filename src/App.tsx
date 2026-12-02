@@ -4,6 +4,7 @@ import { BrochureBook, type BrochurePage } from './components/BrochureBook';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { InsideSpread } from './components/InsideSpread';
+import { MessengerCustomizer } from './components/MessengerCustomizer';
 import { ProductConfigurator } from './components/ProductConfigurator';
 import { StaffPortal } from './components/StaffPortal';
 import {
@@ -17,6 +18,11 @@ import {
 } from './data/catalog';
 
 export function App() {
+  const [isMessengerMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'messenger' || window.location.hash === '#messenger';
+  });
   const [isStaffMode, setIsStaffMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     const params = new URLSearchParams(window.location.search);
@@ -221,6 +227,14 @@ export function App() {
     setIsStaffMode(true);
     window.history.replaceState({}, '', window.location.pathname);
   };
+
+  if (isMessengerMode) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <MessengerCustomizer />
+      </MotionConfig>
+    );
+  }
 
   if (isStaffMode) {
     return (

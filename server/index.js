@@ -3,6 +3,13 @@ import express from 'express';
 
 const app = express();
 app.use(express.json({ limit: '10mb' }));
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-api-secret');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 
 const PORT = process.env.PORT || 3000;
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || 'mlds_secret_2026';
@@ -148,7 +155,9 @@ async function handlePostback(psid, payload) {
             type: 'web_url',
             title: 'Tự khắc & Đặt mẫu này',
             url: `${PUBLIC_WEB_URL}/?mode=messenger&product=${prod.id}&psid=${psid}`,
-            webview_height_ratio: 'tall',
+            webview_height_ratio: 'tall', // Giữ dạng Popup 3/4 trên Android
+            messenger_extensions: true,
+            fallback_url: `${PUBLIC_WEB_URL}/?mode=messenger&product=${prod.id}&psid=${psid}`, // Fallback mượt trên iPhone / Safari
           },
         ]
       );
@@ -338,7 +347,9 @@ async function send12ProductsCarousel(psid) {
           type: 'web_url',
           title: 'Tự khắc & Đặt mẫu này',
           url: `${PUBLIC_WEB_URL}/?mode=messenger&product=${p.id}&psid=${psid}`,
-          webview_height_ratio: 'tall',
+          webview_height_ratio: 'tall', // Giữ dạng Popup 3/4 trên Android
+          messenger_extensions: true,
+          fallback_url: `${PUBLIC_WEB_URL}/?mode=messenger&product=${p.id}&psid=${psid}`, // Fallback mượt trên iPhone / Safari
         },
         {
           type: 'postback',
