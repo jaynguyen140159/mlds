@@ -178,6 +178,7 @@ interface LensImageProps {
   zoom?: number;
   badge?: ReactNode;
   hintLabel?: string;
+  onClick?: () => void;
 }
 
 export function LensImage({
@@ -189,6 +190,7 @@ export function LensImage({
   zoom = 1.85,
   badge,
   hintLabel,
+  onClick,
 }: LensImageProps) {
   const canHover = useCanHoverPointer();
   const [hovering, setHovering] = useState(false);
@@ -213,7 +215,8 @@ export function LensImage({
       onMouseEnter={() => canHover && setHovering(true)}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setHovering(false)}
-      className={`relative overflow-hidden ${canHover ? 'cursor-zoom-in' : ''} ${className}`}
+      onClick={onClick}
+      className={`relative overflow-hidden ${canHover || onClick ? 'cursor-zoom-in' : ''} ${className}`}
     >
       <img src={src} alt={alt} style={imgStyle} className={`h-full w-full ${imgClassName}`} />
 
@@ -239,7 +242,7 @@ export function LensImage({
               top: pos.py,
               backgroundImage: `url('${src}')`,
               backgroundRepeat: 'no-repeat',
-              backgroundSize: `${zoom * 100}% ${zoom * 100}%`,
+              backgroundSize: `${zoom * 100}% auto`,
               backgroundPosition: `${pos.x}% ${pos.y}%`,
             }}
           />

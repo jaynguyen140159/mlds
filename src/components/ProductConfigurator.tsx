@@ -120,6 +120,7 @@ export function ProductConfigurator({
   const [showSampleModal, setShowSampleModal] = useState<boolean>(false);
   const [sampleModalIndex, setSampleModalIndex] = useState<number>(0);
   const [zoomedProduct, setZoomedProduct] = useState<ProductDesign | null>(null);
+  const [modalZoomed, setModalZoomed] = useState<boolean>(false);
   const [step1Error, setStep1Error] = useState<string | null>(null);
   const [customerError, setCustomerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -935,8 +936,9 @@ export function ProductConfigurator({
                     <img
                       src={activeImage.src}
                       alt={activeProduct.name}
+                      onClick={() => setZoomedProduct(activeProduct)}
                       style={{ objectPosition: activeImage.previewObjectPosition }}
-                      className={`h-full w-full ${
+                      className={`h-full w-full cursor-zoom-in ${
                         activeImage.previewFit === 'contain' ? 'object-contain' : 'object-cover'
                       }`}
                     />
@@ -1915,13 +1917,18 @@ export function ProductConfigurator({
 
             {/* Lightbox phóng to ảnh mẫu bookmark */}
             <AnimatePresence>
-              {zoomedProduct && (
+              {zoomedProduct && (() => {
+                const zoomedImage = getProductImage(zoomedProduct, activeSet.material, lang);
+                return (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-                  onClick={() => setZoomedProduct(null)}
+                  onClick={() => {
+                    setZoomedProduct(null);
+                    setModalZoomed(false);
+                  }}
                   role="dialog"
                   aria-modal="true"
                   aria-label={zoomedProduct.name}
@@ -1931,37 +1938,71 @@ export function ProductConfigurator({
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96, y: 8 }}
                     transition={{ duration: 0.2, ease: 'easeOut' }}
-                    className="relative max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
+                    className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
                       type="button"
-                      onClick={() => setZoomedProduct(null)}
+                      onClick={() => {
+                        setZoomedProduct(null);
+                        setModalZoomed(false);
+                      }}
                       aria-label={isVi ? 'Đóng' : 'Close'}
                       className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-[#0B5268]/90 text-white hover:bg-[#083E50] cursor-pointer"
                     >
                       <X className="h-4 w-4" />
                     </button>
-                    <img
-                      src={getProductImage(zoomedProduct, activeSet.material, lang).src}
-                      alt={zoomedProduct.name}
-                      className="max-h-[70vh] w-full bg-[#EDE8DC] object-contain"
-                    />
+                    <div className="max-h-[75vh] overflow-hidden bg-[#EDE8DC]">
+                      <img
+                        src={zoomedImage.src}
+                        alt={zoomedProduct.name}
+                        onClick={() => setModalZoomed((z) => !z)}
+                        style={
+                          modalZoomed
+                            ? {
+                                transform: 'scale(2)',
+                                transformOrigin: zoomedImage.previewObjectPosition,
+                              }
+                            : undefined
+                        }
+                        className={`mx-auto max-h-[75vh] w-full object-contain transition-transform duration-200 ${
+                          modalZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                        }`}
+                      />
+                    </div>
                     <div className="p-5">
-                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0B5268]">
-                        {zoomedProduct.skuCode} • {isVi ? zoomedProduct.motif : zoomedProduct.motifEn}
-                      </span>
-                      <h4 className="font-display mt-0.5 text-2xl font-semibold text-[#2B2823]">
-                        {zoomedProduct.name}
-                        {!isVi ? ` (${zoomedProduct.englishTag})` : ''}
-                      </h4>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0B5268]">
+                            {zoomedProduct.skuCode} • {isVi ? zoomedProduct.motif : zoomedProduct.motifEn}
+                          </span>
+                          <h4 className="font-display mt-0.5 text-2xl font-semibold text-[#2B2823]">
+                            {zoomedProduct.name}
+                            {!isVi ? ` (${zoomedProduct.englishTag})` : ''}
+                          </h4>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setModalZoomed((z) => !z)}
+                          className="rounded-lg border border-[#0B5268]/30 bg-[#FAF8F3] px-3 py-1.5 text-xs font-semibold text-[#0B5268] hover:border-[#0B5268] cursor-pointer"
+                        >
+                          {modalZoomed
+                            ? isVi
+                              ? 'Thu nhỏ (1×)'
+                              : 'Fit (1×)'
+                            : isVi
+                              ? 'Phóng to (2×)'
+                              : 'Zoom (2×)'}
+                        </button>
+                      </div>
                       <p className="mt-2 text-sm leading-relaxed text-[#645D4E]">
                         {isVi ? zoomedProduct.shortDesc : zoomedProduct.shortDescEn}
                       </p>
                     </div>
                   </motion.div>
                 </motion.div>
-              )}
+                );
+              })()}
             </AnimatePresence>
           </>,
           document.body

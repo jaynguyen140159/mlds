@@ -21,6 +21,7 @@ interface BrochureBookProps {
   totalOrderSets: number;
   renderPage: (page: BrochurePage) => ReactNode;
   onOpenStaff?: () => void;
+  storyMode?: boolean;
 }
 
 type TurnMode =
@@ -42,7 +43,11 @@ interface TurnState {
   mode: TurnMode;
 }
 
-function resolveTurnMode(from: BrochurePage, to: BrochurePage): TurnMode {
+function resolveTurnMode(
+  from: BrochurePage,
+  to: BrochurePage,
+  lastPage: BrochurePage
+): TurnMode {
   if (
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -55,11 +60,13 @@ function resolveTurnMode(from: BrochurePage, to: BrochurePage): TurnMode {
     return to > from ? 'mobile-forward' : 'mobile-backward';
   }
 
-  if (from === 0 && (to === 1 || to === 2 || to === 3)) return 'open-cover';
-  if ((from === 1 || from === 2 || from === 3) && to === 0) return 'close-to-front';
-  if ((from === 1 || from === 2 || from === 3) && to === 4) return 'close-to-back';
-  if (from === 4 && (to === 1 || to === 2 || to === 3)) return 'open-from-back';
-  if ((from === 0 && to === 4) || (from === 4 && to === 0)) return 'flip-cover-over';
+  if (from === 0 && to > 0 && to < lastPage) return 'open-cover';
+  if (from > 0 && from < lastPage && to === 0) return 'close-to-front';
+  if (from > 0 && from < lastPage && to === lastPage) return 'close-to-back';
+  if (from === lastPage && to > 0 && to < lastPage) return 'open-from-back';
+  if ((from === 0 && to === lastPage) || (from === lastPage && to === 0)) {
+    return 'flip-cover-over';
+  }
 
   return to > from ? 'spread-forward' : 'spread-backward';
 }
@@ -72,7 +79,10 @@ export function BrochureBook({
   totalOrderSets,
   renderPage,
   onOpenStaff,
+  storyMode = false,
 }: BrochureBookProps) {
+  const lastPage: BrochurePage = storyMode ? 2 : 4;
+  const pageIndices: BrochurePage[] = storyMode ? [0, 1, 2] : [0, 1, 2, 3, 4];
   const isVi = lang === 'vi';
   const [turnState, setTurnState] = useState<TurnState | null>(null);
 
@@ -108,7 +118,7 @@ export function BrochureBook({
       scrollContainerRef.current.scrollTo({ top: 0 });
     }
 
-    const mode = resolveTurnMode(prev, currentPage);
+    const mode = resolveTurnMode(prev, currentPage, lastPage);
     turnSeqRef.current += 1;
 
     setTurnState({
@@ -117,7 +127,7 @@ export function BrochureBook({
       to: currentPage,
       mode,
     });
-  }, [currentPage]);
+  }, [currentPage, lastPage]);
 
   // Chạy timeline GSAP vật lý sách thật — lật trực tiếp mặt trang đang xem sang mặt trang kế tiếp
   useLayoutEffect(() => {
@@ -443,7 +453,7 @@ export function BrochureBook({
           return;
         }
       }
-      if (e.key === 'ArrowRight' && currentPage < 4) {
+      if (e.key === 'ArrowRight' && currentPage < lastPage) {
         onChangePage((currentPage + 1) as BrochurePage);
       } else if (e.key === 'ArrowLeft' && currentPage > 0) {
         onChangePage((currentPage - 1) as BrochurePage);
@@ -451,7 +461,7 @@ export function BrochureBook({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentPage, onChangePage]);
+  }, [currentPage, lastPage, onChangePage]);
 
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
@@ -471,7 +481,7 @@ export function BrochureBook({
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
     if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (dx < 0 && currentPage < 4) {
+      if (dx < 0 && currentPage < lastPage) {
         onChangePage((currentPage + 1) as BrochurePage);
       } else if (dx > 0 && currentPage > 0) {
         onChangePage((currentPage - 1) as BrochurePage);
@@ -479,8 +489,8 @@ export function BrochureBook({
     }
   };
 
-  const isClosedCover = currentPage === 0 || currentPage === 4;
-  const allowVerticalEdgeStrips = currentPage !== 2 && currentPage !== 3;
+  const isClosedCover = currentPage === 0 || currentPage === lastPage;
+  const allowVerticalEdgeStrips = storyMode || (currentPage !== 2 && currentPage !== 3);
 
   const hideLiveDuringTurn =
     turnState !== null &&
@@ -488,12 +498,16 @@ export function BrochureBook({
       turnState.mode === 'close-to-back' ||
       turnState.mode === 'flip-cover-over');
 
-  const pageLabels = isVi
-    ? ['Bìa trước', 'Di sản & Mẫu', `Chọn mẫu (${totalOrderSets})`, 'Xác nhận đơn', 'Khoi Minh']
-    : ['Cover', 'Heritage & 12', `Design (${totalOrderSets})`, 'Checkout', 'Khoi Minh'];
+  const pageLabels = storyMode
+    ? isVi
+      ? ['Bìa trước', 'Di sản & Mẫu', 'Khoi Minh']
+      : ['Cover', 'Heritage & 12', 'Khoi Minh']
+    : isVi
+      ? ['Bìa trước', 'Di sản & Mẫu', `Chọn mẫu (${totalOrderSets})`, 'Xác nhận đơn', 'Khoi Minh']
+      : ['Cover', 'Heritage & 12', `Design (${totalOrderSets})`, 'Checkout', 'Khoi Minh'];
 
   const handleNextAction = () => {
-    if (currentPage < 4) {
+    if (currentPage < lastPage) {
       onChangePage((currentPage + 1) as BrochurePage);
     } else {
       onChangePage(0);
@@ -583,7 +597,7 @@ export function BrochureBook({
 
   // Render nguyên trang cho hiệu ứng lật trên Mobile (không bao giờ hiện tờ trắng)
   const renderMobilePageSurface = (page: BrochurePage, groupKey: string) => {
-    if (page === 0 || page === 4) {
+    if (page === 0 || page === lastPage) {
       return renderClosedCoverSurface(page, groupKey);
     }
     return (
@@ -604,7 +618,7 @@ export function BrochureBook({
     }
 
     if (mode === 'mobile-forward' || mode === 'mobile-backward') {
-      const isFromCover = from === 0 || from === 4;
+      const isFromCover = from === 0 || from === lastPage;
       return (
         <div
           ref={rigRef}
@@ -826,16 +840,13 @@ export function BrochureBook({
               } ${
                 currentPage === 0
                   ? 'rounded-r-[6px] rounded-l-[2px] border-l-[10px] border-l-[#062E3B]'
-                  : currentPage === 4
+                  : currentPage === lastPage
                     ? 'rounded-l-[6px] rounded-r-[2px] border-r-[10px] border-r-[#062E3B]'
                     : ''
               }`}
             >
               {/* Gờ mép giấy xếp chồng cạnh phải */}
-              {(currentPage === 0 ||
-                currentPage === 1 ||
-                currentPage === 2 ||
-                currentPage === 3) && (
+              {currentPage < lastPage && (
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-y-0 right-0 z-20 w-[5px] bg-gradient-to-l from-[#E8E2D2] via-[#CFC6B2] to-[#9B907A]/60"
@@ -843,10 +854,7 @@ export function BrochureBook({
               )}
 
               {/* Gờ mép giấy xếp chồng cạnh trái */}
-              {(currentPage === 4 ||
-                currentPage === 1 ||
-                currentPage === 2 ||
-                currentPage === 3) && (
+              {currentPage > 0 && (
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-y-0 left-0 z-20 w-[5px] bg-gradient-to-r from-[#E8E2D2] via-[#CFC6B2] to-[#9B907A]/60"
@@ -864,7 +872,7 @@ export function BrochureBook({
               </div>
 
               {/* Mép trang bấm trực tiếp bên phải (ẩn ở Trang đặt hàng để tránh bấm nhầm) */}
-              {allowVerticalEdgeStrips && currentPage < 4 && (
+              {allowVerticalEdgeStrips && currentPage < lastPage && (
                 <button
                   type="button"
                   onClick={handleNextAction}
@@ -910,7 +918,7 @@ export function BrochureBook({
           type="button"
           onClick={handleNextAction}
           aria-label={
-            currentPage < 4
+            currentPage < lastPage
               ? isVi
                 ? 'Lật sang trang sau'
                 : 'Next page'
@@ -919,7 +927,7 @@ export function BrochureBook({
                 : 'Back to cover'
           }
           title={
-            currentPage < 4
+            currentPage < lastPage
               ? isVi
                 ? 'Trang sau (→)'
                 : 'Next page (→)'
@@ -929,7 +937,7 @@ export function BrochureBook({
           }
           className="hidden lg:flex absolute right-4 z-40 h-10 w-10 items-center justify-center rounded-full border border-[#C4942E]/35 bg-[#FAF8F3]/90 text-[#0B5268] shadow-md backdrop-blur-xs transition-all hover:scale-105 hover:border-[#C4942E] hover:bg-white cursor-pointer"
         >
-          {currentPage < 4 ? (
+          {currentPage < lastPage ? (
             <ChevronRight className="h-5 w-5" />
           ) : (
             <RotateCcw className="h-4 w-4" />
@@ -951,12 +959,12 @@ export function BrochureBook({
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          {/* Desktop: 5 tab Floating Dock kính mờ sáng, chỉ trang đang chọn mới fill màu */}
+          {/* Desktop: Floating Dock kính mờ sáng, chỉ trang đang chọn mới fill màu */}
           <nav
             className="hidden items-center gap-1 md:flex"
             aria-label={isVi ? 'Các trang ấn phẩm' : 'Brochure pages'}
           >
-            {([0, 1, 2, 3, 4] as BrochurePage[]).map((idx) => {
+            {pageIndices.map((idx) => {
               const active = idx === currentPage;
               return (
                 <button
@@ -983,13 +991,13 @@ export function BrochureBook({
             })}
           </nav>
 
-          {/* Mobile: Chỉ báo trang & 5 chấm tròn */}
+          {/* Mobile: Chỉ báo trang & chấm tròn */}
           <div className="flex items-center gap-2 px-1.5 md:hidden">
             <span className="text-[11px] font-semibold text-slate-800">
-              {pageLabels[currentPage]} · {currentPage + 1}/5
+              {pageLabels[currentPage]} · {currentPage + 1}/{pageIndices.length}
             </span>
             <div className="flex items-center gap-1">
-              {([0, 1, 2, 3, 4] as BrochurePage[]).map((idx) => (
+              {pageIndices.map((idx) => (
                 <button
                   key={idx}
                   type="button"
@@ -1007,7 +1015,7 @@ export function BrochureBook({
             type="button"
             onClick={handleNextAction}
             aria-label={
-              currentPage < 4
+              currentPage < lastPage
                 ? isVi
                   ? 'Trang sau'
                   : 'Next page'
@@ -1016,7 +1024,7 @@ export function BrochureBook({
                   : 'Back to cover'
             }
             title={
-              currentPage < 4
+              currentPage < lastPage
                 ? isVi
                   ? 'Trang sau (→)'
                   : 'Next page (→)'
@@ -1026,7 +1034,7 @@ export function BrochureBook({
             }
             className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-900/8 cursor-pointer"
           >
-            {currentPage < 4 ? (
+            {currentPage < lastPage ? (
               <ChevronRight className="h-4 w-4" />
             ) : (
               <RotateCcw className="h-3.5 w-3.5" />

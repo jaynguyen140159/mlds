@@ -23,6 +23,7 @@ interface InsideSpreadProps {
   initialProductId: string;
   initialMaterial: MaterialId;
   onSelectDesignForOrder: (productId: string, material: MaterialId) => void;
+  hideOrderCta?: boolean;
 }
 
 export function InsideSpread({
@@ -30,10 +31,12 @@ export function InsideSpread({
   initialProductId,
   initialMaterial,
   onSelectDesignForOrder,
+  hideOrderCta = false,
 }: InsideSpreadProps) {
   const isVi = lang === 'vi';
   const [previewProductId, setPreviewProductId] = useState<string>(initialProductId);
   const [zoomedOpen, setZoomedOpen] = useState<boolean>(false);
+  const [modalZoomed, setModalZoomed] = useState<boolean>(false);
 
   useEffect(() => {
     if (!zoomedOpen) return;
@@ -136,6 +139,7 @@ export function InsideSpread({
                     previewImage.previewFit === 'contain' ? 'object-contain' : 'object-cover'
                   }
                   imgStyle={{ objectPosition: previewImage.previewObjectPosition }}
+                  onClick={() => setZoomedOpen(true)}
                 />
                 <button
                   type="button"
@@ -214,25 +218,35 @@ export function InsideSpread({
             />
           </div>
 
-          {/* Nút chuyển trực tiếp sang trang Đặt hàng & Khắc đế */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-            <span className="text-[11px] text-[#D1D3D4]/85">
-              {isVi
-                ? 'Đi kèm đế gỗ tự nhiên · Nhận khắc lời chúc riêng.'
-                : 'Includes natural wood base · Optional custom engraving.'}
-            </span>
-            <ShimmerButton
-              type="button"
-              variant="gold"
-              onClick={() => onSelectDesignForOrder(previewProduct.id, initialMaterial)}
-              className="w-full px-5 py-2.5 text-sm sm:w-auto"
-            >
-              <span>
-                {isVi ? 'Đặt mua mẫu này' : 'Order This Design'}
+          {/* Nút chuyển trực tiếp sang trang Đặt hàng & Khắc đế (ẩn ở chế độ kể chuyện) */}
+          {hideOrderCta ? (
+            <div className="pt-0.5 text-center sm:text-left">
+              <span className="text-[11px] text-[#D1D3D4]/85">
+                {isVi
+                  ? '12 lát cắt hoa văn tiêu biểu trên trống đồng Đông Sơn — Bấm vào từng mẫu để ngắm chi tiết.'
+                  : '12 signature motifs from Dong Son bronze drums — Click any design to inspect.'}
               </span>
-              <ArrowRight className="h-4 w-4" />
-            </ShimmerButton>
-          </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+              <span className="text-[11px] text-[#D1D3D4]/85">
+                {isVi
+                  ? 'Đi kèm đế gỗ tự nhiên · Nhận khắc lời chúc riêng.'
+                  : 'Includes natural wood base · Optional custom engraving.'}
+              </span>
+              <ShimmerButton
+                type="button"
+                variant="gold"
+                onClick={() => onSelectDesignForOrder(previewProduct.id, initialMaterial)}
+                className="w-full px-5 py-2.5 text-sm sm:w-auto"
+              >
+                <span>
+                  {isVi ? 'Đặt mua mẫu này' : 'Order This Design'}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </ShimmerButton>
+            </div>
+          )}
         </div>
       </div>
 
@@ -256,31 +270,62 @@ export function InsideSpread({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96, y: 8 }}
                   transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className="relative max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
+                  className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
                     type="button"
-                    onClick={() => setZoomedOpen(false)}
+                    onClick={() => {
+                      setZoomedOpen(false);
+                      setModalZoomed(false);
+                    }}
                     aria-label={isVi ? 'Đóng' : 'Close'}
                     className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-[#0B5268]/90 text-white hover:bg-[#083E50] cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
-                  <img
-                    src={previewImage.src}
-                    alt={previewProduct.name}
-                    className="max-h-[70vh] w-full bg-[#EDE8DC] object-contain"
-                  />
+                  <div className="max-h-[78vh] overflow-hidden bg-[#EDE8DC]">
+                    <img
+                      src={previewImage.src}
+                      alt={previewProduct.name}
+                      onClick={() => setModalZoomed((z) => !z)}
+                      style={
+                        modalZoomed
+                          ? {
+                              transform: 'scale(2)',
+                              transformOrigin: previewImage.previewObjectPosition,
+                            }
+                          : undefined
+                      }
+                      className={`mx-auto max-h-[78vh] w-full object-contain transition-transform duration-200 ${
+                        modalZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                      }`}
+                    />
+                  </div>
                   <div className="flex items-center justify-between gap-2 p-4 sm:p-5">
                     <h4 className="font-display text-2xl font-semibold text-[#2B2823]">
                       {previewProduct.name}
                     </h4>
-                    {!isVi && (
-                      <span className="text-sm font-medium text-[#7D7665]">
-                        {previewProduct.englishTag}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setModalZoomed((z) => !z)}
+                        className="rounded-lg border border-[#0B5268]/30 bg-[#FAF8F3] px-3 py-1 text-xs font-semibold text-[#0B5268] hover:border-[#0B5268] cursor-pointer"
+                      >
+                        {modalZoomed
+                          ? isVi
+                            ? 'Thu nhỏ (1×)'
+                            : 'Fit (1×)'
+                          : isVi
+                            ? 'Phóng to (2×)'
+                            : 'Zoom (2×)'}
+                      </button>
+                      {!isVi && (
+                        <span className="text-sm font-medium text-[#7D7665]">
+                          {previewProduct.englishTag}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </motion.div>
               </motion.div>

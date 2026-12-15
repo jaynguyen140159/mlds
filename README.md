@@ -9,20 +9,31 @@
 
 ## 1. Thông tin nhanh & Liên kết chính thức
 
-- **Website công khai (GitHub Pages 24/7):** https://jaynguyen140159.github.io/mlds/
+- **Website công khai (GitHub Pages 24/7):**
+  - **Trang chủ mặc định (Cổng Nhân viên & B2B Portal):** https://jaynguyen140159.github.io/mlds/ (màn hình đăng nhập PIN `mlds2026` / `2026`)
+  - **Brochure 3D 5 trang (khách lẻ & đặt hàng):** https://jaynguyen140159.github.io/mlds/?mode=brochure
+  - **Ấn phẩm đọc / Story Mode (3 trang, ẩn đặt hàng):** https://jaynguyen140159.github.io/mlds/?mode=story (hoặc `?story` / `#story`)
+  - **Messenger Webview Customizer (Android 3/4 + iPhone full-screen):** https://jaynguyen140159.github.io/mlds/?mode=messenger
+  - **Slide Quy trình Tự động hóa (tương tác GSAP + Sửa text / Bôi màu / Khoanh tròn / Comment / Share):** https://jaynguyen140159.github.io/mlds/slide/
 - **Repository GitHub:** https://github.com/jaynguyen140159/mlds.git
-- **Thư mục làm việc cục bộ:** `d:\Website\mot-lat-dong-son`
+- **Thư mục làm việc cục bộ:** `/Users/m1/mlds` (macOS) · **Hướng dẫn cho AI Agent:** [`AGENTS.md`](./AGENTS.md)
 - **Nhánh mã nguồn chính:** `main` · **Nhánh phát hành tĩnh:** `gh-pages` (`dist/` + `.nojekyll`, Vite `base: './'`)
 - **Tech Stack hiện tại (`package.json`):**
   - React `^19.3.1` · TypeScript `~7.0.2` · Vite `^8.3.6` · Tailwind CSS v4 (`@tailwindcss/vite ^4.3.5`)
   - Chuyển động & UI: `gsap ^3.15.1` (lật sách 3D 60fps) + `motion ^14.14.0` (`src/components/ui/aceternity.tsx`) + `lucide-react ^1.77.0`
-  - Xuất bản in laser: `jspdf ^4.2.1` (xuất PDF vector `10 × 3 cm` nền chữ `762 DPI`)
+  - Xuất bản in laser & Báo giá A4: `jspdf ^4.2.1` (xuất PDF vector `10 × 3 cm` nền chữ `762 DPI` & Báo giá PDF A4 trong `QuotationPreviewModal.tsx`)
+  - Backend cầu nối Bot (tùy chọn deploy Node.js): `server/index.js` (`express`, `dotenv`) — Meta Messenger Webhook ↔ Zalo Bot Manager (VNG) ↔ KiotViet Public API
 
 ---
 
-## 2. Kiến trúc tổng thể: Ấn phẩm Brochure Bìa Cứng 5 Trang (`0..4`)
+## 2. Kiến trúc tổng thể & 5 Chế độ hoạt động (`src/App.tsx`)
 
-Website vận hành như một **quyển sách brochure bìa cứng 5 trang (`BrochurePage = 0 | 1 | 2 | 3 | 4`)** không dùng thanh Header trên đỉnh màn hình — toàn bộ điều hướng trang và nút chuyển ngôn ngữ `VI | EN` được tích hợp gọn vào **Floating Dock kính mờ** dưới chân sách:
+`src/App.tsx` điều phối theo query param / hash trên URL:
+1. **`?mode=messenger` (`#messenger`):** Render `MessengerCustomizer.tsx` — giao diện di động chuyên biệt tối ưu riêng cho **Android (Popup 3/4 `tall` + `MessengerExtensions.requestCloseBrowser()`)** và **iPhone (iOS In-App Browser / Safari full-screen, `viewport-fit=cover`, input `16px` chống auto-zoom, nút `← Messenger` 1 chạm + màn hình xác nhận dự phòng)**.
+2. **Mặc định `/` (`isStaffMode = true`):** Render `StaffPortal.tsx` (Cổng Nhân viên & Khách B2B, đăng nhập PIN `mlds2026` / `2026`) để duyệt đơn từ Messenger, lên báo giá B2B nhiều dòng, tự quy đổi phí vận chuyển (`30` → `30.000đ`, `125` → `125.000đ`), tùy chọn không cần cọc / đặt cọc, xem ảnh đế khắc mẫu thật, bỏ ghi chú chưa gồm 8% VAT ở đơn giá, và xuất Báo giá PDF A4 qua `QuotationPreviewModal.tsx`. Có nút **Quay lại Brochure** để chuyển sang Brochure 3D.
+3. **`?mode=brochure` (`#brochure`):** Website vận hành như **quyển sách brochure bìa cứng 5 trang (`BrochurePage = 0 | 1 | 2 | 3 | 4`)** không dùng thanh Header trên đỉnh màn hình — toàn bộ điều hướng trang và nút chuyển ngôn ngữ `VI | EN` nằm trong **Floating Dock kính mờ** dưới chân sách.
+4. **`?mode=story` (`?story` / `#story`):** Chế độ đọc ấn phẩm (`isStoryMode = true`), thu gọn thành **3 trang** (`Hero` → `InsideSpread` ẩn nút đặt mua `hideOrderCta` → `Footer`) và ẩn nút mở Cổng Nhân viên.
+5. **`/slide/` (`public/slide/index.html`):** Bài thuyết trình GSAP 6 slide mô tả quy trình tự động hóa (bộ lọc sửa Text trực tiếp khóa Demo Bot, công cụ vẽ Bôi màu & Khoanh tròn SVG, Comment theo từng slide, nút `Confirm & Trình chiếu`, chia sẻ Link/Email `#share=...`, và Slide 3 mô phỏng trải nghiệm iPhone Webview).
 
 ### 2.1 Luồng trạng thái trung tâm (`src/App.tsx`)
 - Bọc ngoài `<MotionConfig reducedMotion="user">` trong khung `h-dvh overflow-hidden bg-[#E8E5DB]`.
@@ -124,21 +135,32 @@ Website vận hành như một **quyển sách brochure bìa cứng 5 trang (`Br
 ## 5. Bản đồ thư mục dự án
 
 ```text
-mot-lat-dong-son/
+mlds/
+├── AGENTS.md                                  # Hướng dẫn bàn giao ngắn gọn cho AI Agent / model khác
 ├── README.md                                  # Tài liệu đóng gói toàn diện (Single Source of Truth)
+├── index.html                                 # Viewport hỗ trợ iPhone (viewport-fit=cover) & 10 Google Fonts
 ├── docs/
 │   ├── google-apps-script-order-mailer.gs     # Script Google Apps Script gửi mail HTML + đính kèm PDF 10x3cm
 │   └── superpowers/                           # Tài liệu thiết kế Aceternity brochure
-├── public/images/
-│   ├── products/ (15 file .jpg)               # Ảnh thật 12 mẫu bookmark (MLDS-01..12)
-│   ├── bases/    (3 file .jpg)                # 3 ảnh mẫu đế gỗ khắc laser thực tế
-│   └── brand/    (13 file .png/.jpg)          # Trống đồng bìa, hoa văn nền, giấy cotton, logo, vector, QR
+├── public/
+│   ├── slide/                                 # Slide thuyết trình GSAP 6 trang + Edit/Comment/Highlight/Share
+│   └── images/
+│       ├── products/ (15 file .jpg)           # Ảnh thật 12 mẫu bookmark (MLDS-01..12)
+│       ├── bases/    (3 file .jpg)            # 3 ảnh mẫu đế gỗ khắc laser thực tế
+│       └── brand/    (13 file .png/.jpg)      # Trống đồng bìa, hoa văn nền, giấy cotton, logo, vector, QR
+├── server/                                    # Backend cầu nối Node.js (Express) chạy trên Cloud VPS / PaaS
+│   ├── index.js                               # Messenger Webhook, /api/popup-confirm, Zalo Bot VNG, KiotViet API
+│   ├── package.json
+│   └── .env.example                           # Mẫu biến môi trường (KHÔNG commit file .env thật lên Git)
 └── src/
-    ├── App.tsx                                # Điều phối 5 trang (0..4), OrderSet[], CustomerInfo
+    ├── App.tsx                                # Điều phối mode (?mode=messenger | staff | brochure | story)
     ├── index.css                              # Biến màu, 10 class font khắc, hiệu ứng sách 3D & shimmer
     ├── data/catalog.ts                        # Dữ liệu 12 mẫu, IMAGE_FRAME_PRESETS, VietQR, PDF 762 DPI, gửi đơn
     └── components/
         ├── ui/aceternity.tsx                  # TiltCard, SpotlightCard, ShimmerButton, GlossyLogo, LensImage, SlidingTabs, HoverHighlightGrid
+        ├── StaffPortal.tsx                    # Trang chủ mặc định: Cổng Nhân viên & B2B (PIN mlds2026 / 2026)
+        ├── QuotationPreviewModal.tsx          # Xem trước & xuất Báo giá PDF A4
+        ├── MessengerCustomizer.tsx            # Trang custom di động ?mode=messenger (Android 3/4 + iPhone)
         ├── BrochureBook.tsx                   # Sách 3D GSAP 5 trang + Floating Dock + công tắc VI | EN
         ├── Hero.tsx                           # Page 0: Bìa trước Mặt Trống Đồng
         ├── InsideSpread.tsx                   # Page 1: Di sản Đông Sơn (trái) + Khám phá 12 mẫu (phải)
@@ -149,10 +171,25 @@ mot-lat-dong-son/
 
 ---
 
+## 5B. Backend Cầu nối Bot Messenger ↔ Zalo (VNG) ↔ KiotViet (`server/index.js`)
+
+Thư mục `server/` chứa server Node.js/Express đóng vai trò cầu nối trung chuyển webhook 24/7 (triển khai trên Cloud VPS hoặc Cloud PaaS như Railway/Render):
+- **Meta Messenger Webhook (`GET/POST /webhook`):** Xác thực `VERIFY_TOKEN`, trả 2 dải Carousel (6 + 6) đủ 12 mẫu kèm nút `web_url` (`webview_height_ratio: 'tall'` cho Popup 3/4 Android + `messenger_extensions: true` + `fallback_url` cho iPhone / Safari).
+- **Messenger Webview Callback (`POST /api/popup-confirm`):** Nhận cấu hình từ `?mode=messenger`, tạo mã đơn tạm `#MLDS...` và bắn nút *Chọn thêm mẫu / Nhập thông tin nhận hàng* về chat Messenger.
+- **Duyệt đơn & Thanh toán (`POST /api/staff/confirm-order`, `POST /api/payment-webhook`):** Gửi phiếu chọn COD / VietQR cho khách; khi Google Apps Script quét Email ngân hàng báo tiền vào, tự đẩy đơn lên KiotViet và gửi tin nhắn + file PDF `10×3cm` vào nhóm nhân viên qua **Zalo Bot Manager (VNG)**.
+- **Cập nhật tiến độ (`POST /api/kiotviet-webhook`):** Nhận webhook trạng thái từ KiotViet và bắn ngược về Messenger (hỗ trợ thẻ `POST_PURCHASE_UPDATE` ngoài cửa sổ 24h).
+
+---
+
 ## 6. Bảng chỉ mục sửa nhanh (Quick Edit Cheat Sheet)
 
 | Khi cần thay đổi... | Mở đúng file & vị trí này |
 | --- | --- |
+| **Chế độ mặc định / điều hướng URL mode** | `src/App.tsx` (`isMessengerMode`, `isStaffMode`, `isStoryMode`) |
+| **Cổng Nhân viên, PIN đăng nhập & Báo giá B2B** | `src/components/StaffPortal.tsx` + `src/components/QuotationPreviewModal.tsx` |
+| **Giao diện Custom di động trên Messenger (Android & iPhone)** | `src/components/MessengerCustomizer.tsx` + `index.html` (`viewport-fit=cover`) |
+| **Webhook Messenger Bot, Zalo Bot VNG & KiotViet API** | `server/index.js` + `server/.env.example` |
+| **Slide thuyết trình quy trình & công cụ Edit/Comment/Share** | `public/slide/index.html` |
 | **Giá Đồng / Mạ Vàng 24K / Phí khắc đế gỗ** | `src/data/catalog.ts` -> `MATERIALS` (`290000` / `450000`) & `WOOD_BASES.khac.extraPrice` (`30000`) |
 | **Số tài khoản / Ngân hàng VietQR** | `src/data/catalog.ts` -> `BANK_TRANSFER_CONFIG` & `buildVietQrUrl()` |
 | **Email nhận đơn tự động & Apps Script URL** | `src/data/catalog.ts` -> `CONTACT_CONFIG.orderEmailEndpoint` + `docs/google-apps-script-order-mailer.gs` (`RECIPIENT_EMAIL`) |
@@ -175,42 +212,33 @@ mot-lat-dong-son/
 
 ## 8. Quy trình Đồng bộ Git & Phát hành GitHub Pages (`main` + `gh-pages`)
 
-### A. Trước khi bắt đầu làm việc ở bất kỳ phiên nào
-```powershell
-cd d:\Website\mot-lat-dong-son
+> Ghi chú: Thư mục `public/slide/` đã nằm trong repo chính nên `npm run build` tự động copy toàn bộ slide vào `dist/slide/`.
+
+### A. Trước khi bắt đầu làm việc ở bất kỳ phiên nào (macOS / Linux / Windows)
+```bash
 git fetch origin
 git pull origin main
 npm install
 ```
 
 ### B. Kiểm tra build & Đẩy mã nguồn lên `main`
-```powershell
-cd d:\Website\mot-lat-dong-son
+```bash
 npm run build
+node --check server/index.js
 git add -A
 git commit -m "Mo ta ngan gon thay doi"
 git push origin main
 ```
 
-### C. Phát hành bản web tĩnh lên `gh-pages` (cập nhật https://jaynguyen140159.github.io/mlds/)
-```powershell
-cd d:\Website\mot-lat-dong-son
+### C. Phát hành bản web tĩnh lên `gh-pages` (macOS / Linux via worktree)
+```bash
 npm run build
-$gitName = git config user.name
-$gitEmail = git config user.email
-$tmp = Join-Path $env:TEMP 'mlds-gh-pages'
-Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
-Copy-Item -Recurse .\dist $tmp
-New-Item -ItemType File -Path (Join-Path $tmp '.nojekyll') -Force | Out-Null
-Push-Location $tmp
-git init -b gh-pages
-git config user.name $gitName
-git config user.email $gitEmail
-git add -A
-git commit -m "Publish updated static build"
-git push -f https://github.com/jaynguyen140159/mlds.git gh-pages
-Pop-Location
-Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+git worktree add /tmp/mlds-gh-pages gh-pages
+find /tmp/mlds-gh-pages -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+cp -R dist/* /tmp/mlds-gh-pages/
+touch /tmp/mlds-gh-pages/.nojekyll
+cd /tmp/mlds-gh-pages && git add -A && git commit -m "deploy: publish updated dist" && git push origin gh-pages
+cd - && git worktree remove /tmp/mlds-gh-pages
 ```
 
 ---
@@ -222,3 +250,6 @@ Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 | **2026-11-22** | Khởi tạo & Phát hành | Giao diện chuẩn màu PDF `#0B5268`, đặt hàng đa bộ `OrderSet`, đường dẫn tương đối cho GitHub Pages. |
 | **2026-11-23** | Brochure 3D, Aceternity UI, Mẫu thứ 12, VietQR & PDF 762 DPI | Nâng cấp tương tác Aceternity (`08f4d83`), tính phí khắc 1 lần cho mỗi nội dung duy nhất (`f3294a6`), Lightbox trên InsideSpread (`1a4076d`), tích hợp Google Apps Script mailer (`71452be`), bổ sung mẫu thứ 12 **Tự Do (`MLDS-12`)**, tách luồng sách 5 trang (`0..4`), thanh toán VietQR Techcombank và xuất PDF khắc `10 × 3 cm` `762 DPI` (`56a2362`). |
 | **2026-11-24** | Sửa mất góc toàn bộ 12 mẫu ảnh & Đóng gói `README.md` | Đồng bộ trên nền `56a2362`, đo tọa độ cả 15 ảnh sản phẩm (`14` ảnh dọc + `1` ảnh ngang `Sinh Sôi`), bổ sung `IMAGE_FRAME_PRESETS` trong `catalog.ts`, mở khung `aspect-[22/15]` căn tâm chuẩn từng mẫu + `object-contain` cho `Sinh Sôi` trên cả `InsideSpread.tsx` (Page 1, kèm `LensImage`) và `ProductConfigurator.tsx` (Page 2), đồng thời đóng gói `README.md` thành tài liệu Blueprint hoàn chỉnh. |
+| **2026-11-30** | Cổng Nhân viên B2B, Server cầu nối & Slide tương tác | Ra mắt `StaffPortal.tsx` & `QuotationPreviewModal.tsx` (`bd390c1`), đặt màn hình đăng nhập làm trang chủ mặc định (`8624564`), tạo server cầu nối `server/index.js`, xuất bản bộ Slide quy trình GSAP lên `/slide/` có chỉnh sửa Text, Bôi màu & Khoanh tròn SVG, Comment, Confirm trình chiếu & Chia sẻ qua Link/Email. |
+| **2026-12-02** | Tối ưu Messenger Webview (Android 3/4 + iPhone) | Bổ sung `viewport-fit=cover` (`index.html`), tạo `MessengerCustomizer.tsx` với input `16px` chống auto-zoom trên iPhone & nút `← Messenger` dự phòng, giữ `webview_height_ratio: 'tall'` cho Popup 3/4 Android + CORS trong `server/index.js` (`cf90444`), và cập nhật Slide 3 mô phỏng trải nghiệm iPhone iOS (`73ba3c2`). |
+| **2026-12-15** | Đóng gói `storyMode` + Slide + `AGENTS.md` bàn giao đa model | Hợp nhất chế độ `?mode=story` (3 trang ẩn đặt mua), nhúng mã nguồn slide vào `public/slide/`, cập nhật `README.md` và bổ sung `AGENTS.md` tại gốc repo để bất kỳ model AI nào cũng đọc và hiểu trọn vẹn dự án từ GitHub. |

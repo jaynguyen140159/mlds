@@ -23,10 +23,25 @@ export function App() {
     const params = new URLSearchParams(window.location.search);
     return params.get('mode') === 'messenger' || window.location.hash === '#messenger';
   });
+  const [isStoryMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return (
+      params.has('story') ||
+      params.get('mode') === 'story' ||
+      window.location.hash === '#story'
+    );
+  });
   const [isStaffMode, setIsStaffMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'brochure' || window.location.hash === '#brochure') {
+    if (
+      params.has('story') ||
+      params.get('mode') === 'story' ||
+      window.location.hash === '#story' ||
+      params.get('mode') === 'brochure' ||
+      window.location.hash === '#brochure'
+    ) {
       return false;
     }
     return true;
@@ -162,6 +177,31 @@ export function App() {
   };
 
   const renderPage = (page: BrochurePage) => {
+    if (isStoryMode) {
+      switch (page) {
+        case 0:
+          return (
+            <Hero
+              lang={lang}
+              onOpenBrochure={() => setCurrentPage(1)}
+              ctaText={lang === 'vi' ? 'Đọc ấn phẩm' : 'Read Story'}
+            />
+          );
+        case 1:
+          return (
+            <InsideSpread
+              lang={lang}
+              initialProductId={activeSet.productId}
+              initialMaterial={activeSet.material}
+              onSelectDesignForOrder={() => setCurrentPage(2)}
+              hideOrderCta
+            />
+          );
+        default:
+          return <Footer lang={lang} onBackToCover={() => setCurrentPage(0)} />;
+      }
+    }
+
     switch (page) {
       case 0:
         return <Hero lang={lang} onOpenBrochure={() => setCurrentPage(1)} />;
@@ -262,7 +302,8 @@ export function App() {
             onChangeLang={setLang}
             totalOrderSets={orderSets.length}
             renderPage={renderPage}
-            onOpenStaff={openStaffPortal}
+            onOpenStaff={isStoryMode ? undefined : openStaffPortal}
+            storyMode={isStoryMode}
           />
         </main>
       </div>
